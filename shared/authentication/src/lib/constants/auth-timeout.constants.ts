@@ -1,0 +1,6 @@
+export const AUTH_TIMEOUT = {
+    INITIALIZATION: 15_000,
+    TOKEN_EXTRACTION: 5_000,
+    TOKEN_RETRIEVAL: 5_000,
+    LOGOUT: 10_000
+  } as const;
