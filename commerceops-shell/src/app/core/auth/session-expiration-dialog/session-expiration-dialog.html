@@ -1,0 +1,50 @@
+<dialog
+  #sessionDialog
+  class="session-dialog"
+  aria-labelledby="session-dialog-title"
+  aria-describedby="session-dialog-description"
+  (cancel)="preventDismiss($event)"
+>
+  <div class="dialog-content">
+
+    <div class="session-icon" aria-hidden="true">
+      &#9888;
+    </div>
+
+    <h2 id="session-dialog-title">
+      Your session has expired
+    </h2>
+
+    <p id="session-dialog-description">
+      For your security, please sign in again
+      to continue using CommerceOps.
+    </p>
+
+    <div class="information-message">
+      Unsaved changes may be lost when you
+      sign in again.
+    </div>
+
+    @if (loginFailed()) {
+      <p class="error-message" role="alert">
+        Unable to initiate sign in.
+        Please try again.
+      </p>
+    }
+
+    <button
+      type="button"
+      class="sign-in-button"
+      [disabled]="loginInProgress()"
+      (click)="signInAgain()"
+      autofocus
+    >
+      @if (loginInProgress()) {
+        Redirecting...
+      } @else {
+        Sign in again
+      }
+    </button>
+
+  </div>
+</dialog>

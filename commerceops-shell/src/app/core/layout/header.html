@@ -1,4 +1,5 @@
 <header class="header">
+  <!-- KEEP EXISTING -->
   <button
     #menuButton
     type="button"
@@ -10,12 +11,19 @@
   >
     <span aria-hidden="true">☰</span>
   </button>
+
+  <!-- KEEP EXISTING -->
   <div class="header__title">
-    <span class="header__eyebrow">Workspace / Overview</span>
+    <span class="header__eyebrow">
+      Workspace / Overview
+    </span>
+
     <h1>Dashboard</h1>
   </div>
 
   <div class="header__actions">
+
+    <!-- KEEP EXISTING -->
     <button
       class="header__icon-button"
       type="button"
@@ -26,16 +34,84 @@
       <span aria-hidden="true">🔔</span>
     </button>
 
-    <div class="header__profile">
-      <span class="header__avatar" aria-hidden="true">CO</span>
-      <div class="header__user">
-        <strong>CommerceOps</strong>
-        <span>Administrator</span>
-      </div>
+    <!-- ADD THIS — Authentication controls -->
+    <div
+      class="header__auth"
+      [attr.aria-busy]="isAuthLoading()"
+    >
+      @if (isAuthenticated()) {
+
+        <div class="header__profile">
+          <span
+            class="header__avatar"
+            aria-hidden="true"
+          >
+            {{ userInitials() }}
+          </span>
+
+          <div class="header__user">
+            <strong>{{ userDisplayName() }}</strong>
+
+            <span [title]="userRoleLabel()">
+              {{ userRoleLabel() }}
+            </span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="header__auth-button
+                 header__auth-button--logout"
+          [disabled]="isAuthLoading()"
+          (click)="logout()"
+        >
+          Logout
+        </button>
+
+      } @else {
+
+        <button
+          type="button"
+          class="header__auth-button
+                 header__auth-button--login"
+          [disabled]="isAuthLoading()"
+          (click)="login()"
+        >
+          @switch (authStatus()) {
+            @case ('INITIALIZING') {
+              Loading…
+            }
+
+            @case ('AUTHENTICATING') {
+              Signing in…
+            }
+
+            @case ('LOGGING_OUT') {
+              Signing out…
+            }
+
+            @default {
+              Login
+            }
+          }
+        </button>
+      }
+
+      @if (authActionError(); as error) {
+        <span
+          class="header__auth-error"
+          role="alert"
+        >
+          {{ error }}
+        </span>
+      }
     </div>
 
+    <!-- KEEP EXISTING -->
     <div class="header__theme">
-      <label for="commerceops-theme">Theme</label>
+      <label for="commerceops-theme">
+        Theme
+      </label>
 
       <select
         id="commerceops-theme"
@@ -48,5 +124,6 @@
         <option value="system">💻 System</option>
       </select>
     </div>
+
   </div>
 </header>
