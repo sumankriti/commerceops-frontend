@@ -2,15 +2,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TimeoutError } from 'rxjs';
 
 export type TokenRenewalFailure =
-  | 'TRANSIENT'
-  | 'REAUTHENTICATION_REQUIRED'
-  | 'UNKNOWN';
+  'TRANSIENT' | 'REAUTHENTICATION_REQUIRED' | 'UNKNOWN';
 
 export function classifyTokenRenewalFailure(
   error: unknown,
   trustedTokenEndpoint: string,
 ): TokenRenewalFailure {
-
   if (error instanceof TimeoutError) {
     return 'TRANSIENT';
   }

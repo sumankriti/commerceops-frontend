@@ -17,22 +17,17 @@ import { firstValueFrom } from 'rxjs';
 import { AuthFacade } from '../facade/auth.facade';
 import { AUTH_CONFIG } from '../providers/auth.tokens';
 
-import {
-  tokenRenewalFailureInterceptor,
-} from './token-renewal-failure.interceptor';
+import { tokenRenewalFailureInterceptor } from './token-renewal-failure.interceptor';
 
 describe('tokenRenewalFailureInterceptor', () => {
-
   let http: HttpClient;
   let httpMock: HttpTestingController;
 
   let generation: number;
 
-  const authority =
-    'http://localhost:8080/realms/commerceops';
+  const authority = 'http://localhost:8080/realms/commerceops';
 
-  const endpoint =
-    `${authority}/protocol/openid-connect/token`;
+  const endpoint = `${authority}/protocol/openid-connect/token`;
 
   const facade = {
     get sessionGeneration() {
@@ -45,27 +40,19 @@ describe('tokenRenewalFailureInterceptor', () => {
   };
 
   beforeEach(() => {
-
     generation = 7;
 
-    facade.isAuthenticated
-      .mockReset()
-      .mockReturnValue(true);
+    facade.isAuthenticated.mockReset().mockReturnValue(true);
 
     facade.expireSession
       .mockReset()
       .mockImplementation(
-        (expectedGeneration: number) =>
-          expectedGeneration === generation,
+        (expectedGeneration: number) => expectedGeneration === generation,
       );
 
     TestBed.configureTestingModule({
       providers: [
-        provideHttpClient(
-          withInterceptors([
-            tokenRenewalFailureInterceptor,
-          ]),
-        ),
+        provideHttpClient(withInterceptors([tokenRenewalFailureInterceptor])),
 
         provideHttpClientTesting(),
 
@@ -86,8 +73,7 @@ describe('tokenRenewalFailureInterceptor', () => {
 
     http = TestBed.inject(HttpClient);
 
-    httpMock =
-      TestBed.inject(HttpTestingController);
+    httpMock = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => {
@@ -100,67 +86,52 @@ describe('tokenRenewalFailureInterceptor', () => {
       .set('refresh_token', 'mock-refresh-token');
   }
 
-  it('should expire session for invalid_grant',
-    async () => {
+  it('should expire session for invalid_grant', async () => {
+    const result = firstValueFrom(http.post(endpoint, refreshBody()));
 
-      const result = firstValueFrom(
-        http.post(endpoint, refreshBody()),
-      );
+    const request = httpMock.expectOne(endpoint);
 
-      const request = httpMock.expectOne(endpoint);
-
-      request.flush(
-        { error: 'invalid_grant' },
-        {
-          status: 400,
-          statusText: 'Bad Request',
-        },
-      );
-
-      await expect(result).rejects.toMatchObject({
+    request.flush(
+      { error: 'invalid_grant' },
+      {
         status: 400,
-      });
+        statusText: 'Bad Request',
+      },
+    );
 
-      expect(facade.expireSession)
-        .toHaveBeenCalledTimes(1);
-
-      expect(facade.expireSession)
-        .toHaveBeenCalledWith(7);
+    await expect(result).rejects.toMatchObject({
+      status: 400,
     });
 
-  it('should support URL-encoded string bodies',
-    async () => {
+    expect(facade.expireSession).toHaveBeenCalledTimes(1);
 
-      const result = firstValueFrom(
-        http.post(
-          endpoint,
-          'grant_type=refresh_token&refresh_token=mock',
-        ),
-      );
+    expect(facade.expireSession).toHaveBeenCalledWith(7);
+  });
 
-      httpMock.expectOne(endpoint).flush(
-        { error: 'invalid_grant' },
-        {
-          status: 400,
-          statusText: 'Bad Request',
-        },
-      );
+  it('should support URL-encoded string bodies', async () => {
+    const result = firstValueFrom(
+      http.post(endpoint, 'grant_type=refresh_token&refresh_token=mock'),
+    );
 
-      await expect(result).rejects.toMatchObject({
+    httpMock.expectOne(endpoint).flush(
+      { error: 'invalid_grant' },
+      {
         status: 400,
-      });
+        statusText: 'Bad Request',
+      },
+    );
 
-      expect(facade.expireSession)
-        .toHaveBeenCalledWith(7);
+    await expect(result).rejects.toMatchObject({
+      status: 400,
     });
+
+    expect(facade.expireSession).toHaveBeenCalledWith(7);
+  });
 
   it.each([408, 429, 500, 502, 503, 504])(
     'should not expire session for HTTP %s',
     async (status) => {
-
-      const result = firstValueFrom(
-        http.post(endpoint, refreshBody()),
-      );
+      const result = firstValueFrom(http.post(endpoint, refreshBody()));
 
       httpMock.expectOne(endpoint).flush(
         { error: 'temporarily_unavailable' },
@@ -174,153 +145,118 @@ describe('tokenRenewalFailureInterceptor', () => {
         status,
       });
 
-      expect(facade.expireSession)
-        .not.toHaveBeenCalled();
+      expect(facade.expireSession).not.toHaveBeenCalled();
     },
   );
 
-  it('should not expire session on network failure',
-    async () => {
+  it('should not expire session on network failure', async () => {
+    const result = firstValueFrom(http.post(endpoint, refreshBody()));
 
-      const result = firstValueFrom(
-        http.post(endpoint, refreshBody()),
-      );
+    httpMock.expectOne(endpoint).error(new ProgressEvent('error'));
 
-      httpMock.expectOne(endpoint).error(
-        new ProgressEvent('error'),
-      );
-
-      await expect(result).rejects.toMatchObject({
-        status: 0,
-      });
-
-      expect(facade.expireSession)
-        .not.toHaveBeenCalled();
+    await expect(result).rejects.toMatchObject({
+      status: 0,
     });
 
-  it('should ignore authorization-code exchange',
-    async () => {
+    expect(facade.expireSession).not.toHaveBeenCalled();
+  });
 
-      const body = new HttpParams()
-        .set('grant_type', 'authorization_code');
+  it('should ignore authorization-code exchange', async () => {
+    const body = new HttpParams().set('grant_type', 'authorization_code');
 
-      const result = firstValueFrom(
-        http.post(endpoint, body),
-      );
+    const result = firstValueFrom(http.post(endpoint, body));
 
-      httpMock.expectOne(endpoint).flush(
-        { error: 'invalid_grant' },
-        {
-          status: 400,
-          statusText: 'Bad Request',
-        },
-      );
-
-      await expect(result).rejects.toMatchObject({
+    httpMock.expectOne(endpoint).flush(
+      { error: 'invalid_grant' },
+      {
         status: 400,
-      });
+        statusText: 'Bad Request',
+      },
+    );
 
-      expect(facade.expireSession)
-        .not.toHaveBeenCalled();
+    await expect(result).rejects.toMatchObject({
+      status: 400,
     });
 
-  it('should ignore untrusted endpoints',
-    async () => {
+    expect(facade.expireSession).not.toHaveBeenCalled();
+  });
 
-      const url = 'https://untrusted.example/token';
+  it('should ignore untrusted endpoints', async () => {
+    const url = 'https://untrusted.example/token';
 
-      const result = firstValueFrom(
-        http.post(url, refreshBody()),
-      );
+    const result = firstValueFrom(http.post(url, refreshBody()));
 
-      httpMock.expectOne(url).flush(
-        { error: 'invalid_grant' },
-        {
-          status: 400,
-          statusText: 'Bad Request',
-        },
-      );
-
-      await expect(result).rejects.toMatchObject({
+    httpMock.expectOne(url).flush(
+      { error: 'invalid_grant' },
+      {
         status: 400,
-      });
+        statusText: 'Bad Request',
+      },
+    );
 
-      expect(facade.expireSession)
-        .not.toHaveBeenCalled();
+    await expect(result).rejects.toMatchObject({
+      status: 400,
     });
 
-  it('should preserve the original session generation',
-    async () => {
+    expect(facade.expireSession).not.toHaveBeenCalled();
+  });
 
-      const result = firstValueFrom(
-        http.post(endpoint, refreshBody()),
-      );
+  it('should preserve the original session generation', async () => {
+    const result = firstValueFrom(http.post(endpoint, refreshBody()));
 
-      const request = httpMock.expectOne(endpoint);
+    const request = httpMock.expectOne(endpoint);
 
-      // Simulate a new authenticated session.
-      generation = 8;
+    // Simulate a new authenticated session.
+    generation = 8;
 
-      request.flush(
-        { error: 'invalid_grant' },
-        {
-          status: 400,
-          statusText: 'Bad Request',
-        },
-      );
-
-      await expect(result).rejects.toMatchObject({
+    request.flush(
+      { error: 'invalid_grant' },
+      {
         status: 400,
-      });
+        statusText: 'Bad Request',
+      },
+    );
 
-      expect(facade.expireSession)
-        .toHaveBeenCalledWith(7);
-
-      expect(facade.expireSession.mock.results[0].value)
-        .toBe(false);
+    await expect(result).rejects.toMatchObject({
+      status: 400,
     });
 
-  it('should not expire an unauthenticated session',
-    async () => {
+    expect(facade.expireSession).toHaveBeenCalledWith(7);
 
-      facade.isAuthenticated.mockReturnValue(false);
+    expect(facade.expireSession.mock.results[0].value).toBe(false);
+  });
 
-      const result = firstValueFrom(
-        http.post(endpoint, refreshBody()),
-      );
+  it('should not expire an unauthenticated session', async () => {
+    facade.isAuthenticated.mockReturnValue(false);
 
-      httpMock.expectOne(endpoint).flush(
-        { error: 'invalid_grant' },
-        {
-          status: 400,
-          statusText: 'Bad Request',
-        },
-      );
+    const result = firstValueFrom(http.post(endpoint, refreshBody()));
 
-      await expect(result).rejects.toMatchObject({
+    httpMock.expectOne(endpoint).flush(
+      { error: 'invalid_grant' },
+      {
         status: 400,
-      });
+        statusText: 'Bad Request',
+      },
+    );
 
-      expect(facade.expireSession)
-        .not.toHaveBeenCalled();
+    await expect(result).rejects.toMatchObject({
+      status: 400,
     });
 
-  it('should preserve successful renewal responses',
-    async () => {
+    expect(facade.expireSession).not.toHaveBeenCalled();
+  });
 
-      const response = {
-        access_token: 'new-access-token',
-      };
+  it('should preserve successful renewal responses', async () => {
+    const response = {
+      access_token: 'new-access-token',
+    };
 
-      const result = firstValueFrom(
-        http.post(endpoint, refreshBody()),
-      );
+    const result = firstValueFrom(http.post(endpoint, refreshBody()));
 
-      httpMock.expectOne(endpoint).flush(response);
+    httpMock.expectOne(endpoint).flush(response);
 
-      await expect(result).resolves.toEqual(response);
+    await expect(result).resolves.toEqual(response);
 
-      expect(facade.expireSession)
-        .not.toHaveBeenCalled();
-    });
+    expect(facade.expireSession).not.toHaveBeenCalled();
+  });
 });

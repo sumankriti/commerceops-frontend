@@ -1,4 +1,3 @@
-
 import { computed, Injectable, signal } from '@angular/core';
 
 import type { AuthState } from '../contracts/auth-state';
@@ -6,14 +5,11 @@ import type { AuthUser } from '../contracts/auth-user';
 
 import { INITIAL_AUTH_STATE } from '../constants/auth-state.constants';
 
-import { canTransition } from
-  '../validators/auth-transition.validator';
+import { canTransition } from '../validators/auth-transition.validator';
 
-import { toImmutableAuthState } from
-  '../utils/immutable-auth-state';
+import { toImmutableAuthState } from '../utils/immutable-auth-state';
 
-const EMPTY_AUTH_ATTRIBUTES: readonly string[] =
-  Object.freeze([]);
+const EMPTY_AUTH_ATTRIBUTES: readonly string[] = Object.freeze([]);
 
 @Injectable({
   providedIn: 'root',
@@ -23,8 +19,7 @@ export class AuthStore {
   // Private writable state
   // ==========================================
 
-  private readonly _state =
-    signal<AuthState>(INITIAL_AUTH_STATE);
+  private readonly _state = signal<AuthState>(INITIAL_AUTH_STATE);
 
   readonly state = this._state.asReadonly();
 
@@ -32,25 +27,17 @@ export class AuthStore {
   // Lifecycle selectors
   // ==========================================
 
-  readonly status = computed(
-    () => this.state().status,
-  );
+  readonly status = computed(() => this.state().status);
 
-  readonly isInitializing = computed(
-    () => this.status() === 'INITIALIZING',
-  );
+  readonly isInitializing = computed(() => this.status() === 'INITIALIZING');
 
-  readonly isAuthenticated = computed(
-    () => this.status() === 'AUTHENTICATED',
-  );
+  readonly isAuthenticated = computed(() => this.status() === 'AUTHENTICATED');
 
   readonly isAuthenticating = computed(
     () => this.status() === 'AUTHENTICATING',
   );
 
-  readonly isLoggingOut = computed(
-    () => this.status() === 'LOGGING_OUT',
-  );
+  readonly isLoggingOut = computed(() => this.status() === 'LOGGING_OUT');
 
   readonly isSessionExpired = computed(
     () => this.status() === 'SESSION_EXPIRED',
@@ -58,9 +45,7 @@ export class AuthStore {
 
   readonly isLoading = computed(
     () =>
-      this.isInitializing() ||
-      this.isAuthenticating() ||
-      this.isLoggingOut(),
+      this.isInitializing() || this.isAuthenticating() || this.isLoggingOut(),
   );
 
   // ==========================================
@@ -70,37 +55,27 @@ export class AuthStore {
   readonly currentUser = computed<AuthUser | null>(() => {
     const state = this.state();
 
-    return state.status === 'AUTHENTICATED'
-      ? state.user
-      : null;
+    return state.status === 'AUTHENTICATED' ? state.user : null;
   });
 
   readonly roles = computed<readonly string[]>(
-    () =>
-      this.currentUser()?.roles ??
-      EMPTY_AUTH_ATTRIBUTES,
+    () => this.currentUser()?.roles ?? EMPTY_AUTH_ATTRIBUTES,
   );
 
   readonly permissions = computed<readonly string[]>(
-    () =>
-      this.currentUser()?.permissions ??
-      EMPTY_AUTH_ATTRIBUTES,
+    () => this.currentUser()?.permissions ?? EMPTY_AUTH_ATTRIBUTES,
   );
 
   // ==========================================
   // Error selectors
   // ==========================================
 
-  readonly hasError = computed(
-    () => this.status() === 'ERROR',
-  );
+  readonly hasError = computed(() => this.status() === 'ERROR');
 
   readonly errorCode = computed<string | null>(() => {
     const state = this.state();
 
-    return state.status === 'ERROR'
-      ? state.errorCode
-      : null;
+    return state.status === 'ERROR' ? state.errorCode : null;
   });
 
   // ==========================================
@@ -161,24 +136,17 @@ export class AuthStore {
     // Handle repeated status-only commands.
     if (currentState.status === nextState.status) {
       return (
-        nextState.status !== 'AUTHENTICATED' &&
-        nextState.status !== 'ERROR'
+        nextState.status !== 'AUTHENTICATED' && nextState.status !== 'ERROR'
       );
     }
 
     // Reject invalid lifecycle transitions.
-    if (
-      !canTransition(
-        currentState.status,
-        nextState.status,
-      )
-    ) {
+    if (!canTransition(currentState.status, nextState.status)) {
       return false;
     }
 
     // Create an independent immutable snapshot.
-    const immutableState =
-      toImmutableAuthState(nextState);
+    const immutableState = toImmutableAuthState(nextState);
 
     // Commit the complete state atomically.
     this._state.set(immutableState);

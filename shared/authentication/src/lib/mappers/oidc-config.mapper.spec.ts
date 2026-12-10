@@ -11,54 +11,54 @@ describe('mapOidcConfig', () => {
     clientId: 'commerceops-shell',
     redirectUrl: 'http://localhost:4200/auth/callback',
     postLogoutRedirectUri: 'http://localhost:4200/',
-    scopes: ['openid', 'profile', 'email']
+    scopes: ['openid', 'profile', 'email'],
   };
 
-// TEST 1 — CHANGE HERE
+  // TEST 1 — CHANGE HERE
 
-it('should map internal configuration to SDK configuration', () => {
-  expect(mapOidcConfig(config)).toEqual({
-    authority: config.authority,
-    clientId: config.clientId,
-    redirectUrl: config.redirectUrl,
-    postLogoutRedirectUri: config.postLogoutRedirectUri,
+  it('should map internal configuration to SDK configuration', () => {
+    expect(mapOidcConfig(config)).toEqual({
+      authority: config.authority,
+      clientId: config.clientId,
+      redirectUrl: config.redirectUrl,
+      postLogoutRedirectUri: config.postLogoutRedirectUri,
 
-    scope: 'openid profile email',
+      scope: 'openid profile email',
 
-    responseType: 'code',
-    checkRedirectUrlWhenCheckingIfIsCallback: true,
-    logLevel: LogLevel.None,
+      responseType: 'code',
+      checkRedirectUrlWhenCheckingIfIsCallback: true,
+      logLevel: LogLevel.None,
 
-    silentRenew: true,
-    useRefreshToken: true,
-    triggerAuthorizationResultEvent: true,
-    renewTimeBeforeTokenExpiresInSeconds: 30,
+      silentRenew: true,
+      useRefreshToken: true,
+      triggerAuthorizationResultEvent: true,
+      renewTimeBeforeTokenExpiresInSeconds: 30,
 
-    authWellknownEndpoints: {
-      authorizationEndpoint:
-        'http://localhost:8080/realms/commerceops/protocol/openid-connect/auth',
+      authWellknownEndpoints: {
+        authorizationEndpoint:
+          'http://localhost:8080/realms/commerceops/protocol/openid-connect/auth',
 
-      tokenEndpoint:
-        'http://localhost:8080/realms/commerceops/protocol/openid-connect/token',
+        tokenEndpoint:
+          'http://localhost:8080/realms/commerceops/protocol/openid-connect/token',
 
-      jwksUri:
-        'http://localhost:8080/realms/commerceops/protocol/openid-connect/certs',
+        jwksUri:
+          'http://localhost:8080/realms/commerceops/protocol/openid-connect/certs',
 
-      userInfoEndpoint:
-        'http://localhost:8080/realms/commerceops/protocol/openid-connect/userinfo',
+        userInfoEndpoint:
+          'http://localhost:8080/realms/commerceops/protocol/openid-connect/userinfo',
 
-      endSessionEndpoint:
-        'http://localhost:8080/realms/commerceops/protocol/openid-connect/logout',
+        endSessionEndpoint:
+          'http://localhost:8080/realms/commerceops/protocol/openid-connect/logout',
 
-      revocationEndpoint:
-        'http://localhost:8080/realms/commerceops/protocol/openid-connect/revoke',
-    },
+        revocationEndpoint:
+          'http://localhost:8080/realms/commerceops/protocol/openid-connect/revoke',
+      },
 
-    issValidationOff: false,
+      issValidationOff: false,
 
-    strictIssuerValidationOnWellKnownRetrievalOff: false,
+      strictIssuerValidationOnWellKnownRetrievalOff: false,
+    });
   });
-});
 
   // TEST 2 — KEEP EXISTING
   it('should convert scopes into a space-separated string', () => {
@@ -80,7 +80,7 @@ it('should map internal configuration to SDK configuration', () => {
   it('should not mutate the original configuration', () => {
     const original = {
       ...config,
-      scopes: [...config.scopes]
+      scopes: [...config.scopes],
     };
 
     mapOidcConfig(config);
@@ -115,34 +115,29 @@ it('should map internal configuration to SDK configuration', () => {
   it('should configure token renewal 30 seconds before expiration', () => {
     const result = mapOidcConfig(config);
 
-    expect(
-      result.renewTimeBeforeTokenExpiresInSeconds
-    ).toBe(30);
+    expect(result.renewTimeBeforeTokenExpiresInSeconds).toBe(30);
   });
 
   it('should pin the token endpoint to the configured authority', () => {
     const result = mapOidcConfig(config);
 
-    expect(result.authWellknownEndpoints?.tokenEndpoint)
-      .toBe(
-        'http://localhost:8080/realms/commerceops/protocol/openid-connect/token'
-      );
+    expect(result.authWellknownEndpoints?.tokenEndpoint).toBe(
+      'http://localhost:8080/realms/commerceops/protocol/openid-connect/token',
+    );
   });
 
   it('should pin the authorization endpoint', () => {
     const result = mapOidcConfig(config);
 
-    expect(result.authWellknownEndpoints?.authorizationEndpoint)
-      .toBe(
-        'http://localhost:8080/realms/commerceops/protocol/openid-connect/auth'
-      );
+    expect(result.authWellknownEndpoints?.authorizationEndpoint).toBe(
+      'http://localhost:8080/realms/commerceops/protocol/openid-connect/auth',
+    );
   });
 
   it('should derive endpoints from the production authority', () => {
     const productionConfig = {
       ...config,
-      authority:
-        'https://identity.commerceops.com/realms/commerceops',
+      authority: 'https://identity.commerceops.com/realms/commerceops',
     };
 
     const result = mapOidcConfig(productionConfig);
@@ -176,10 +171,9 @@ it('should map internal configuration to SDK configuration', () => {
 
     const result = mapOidcConfig(trailingSlashConfig);
 
-    expect(result.authWellknownEndpoints?.tokenEndpoint)
-      .toBe(
-        'http://localhost:8080/realms/commerceops/protocol/openid-connect/token'
-      );
+    expect(result.authWellknownEndpoints?.tokenEndpoint).toBe(
+      'http://localhost:8080/realms/commerceops/protocol/openid-connect/token',
+    );
   });
 
   it('should normalize multiple trailing slashes when generating endpoints', () => {
@@ -190,10 +184,9 @@ it('should map internal configuration to SDK configuration', () => {
 
     const result = mapOidcConfig(trailingSlashConfig);
 
-    expect(result.authWellknownEndpoints?.tokenEndpoint)
-      .toBe(
-        'http://localhost:8080/realms/commerceops/protocol/openid-connect/token'
-      );
+    expect(result.authWellknownEndpoints?.tokenEndpoint).toBe(
+      'http://localhost:8080/realms/commerceops/protocol/openid-connect/token',
+    );
   });
 
   it('should explicitly enable ID token issuer validation', () => {
@@ -205,9 +198,7 @@ it('should map internal configuration to SDK configuration', () => {
   it('should explicitly enable discovery issuer validation', () => {
     const result = mapOidcConfig(config);
 
-    expect(
-      result.strictIssuerValidationOnWellKnownRetrievalOff
-    ).toBe(false);
+    expect(result.strictIssuerValidationOnWellKnownRetrievalOff).toBe(false);
   });
 
   it('should not override the discovered issuer', () => {
@@ -215,25 +206,22 @@ it('should map internal configuration to SDK configuration', () => {
 
     expect(result.authWellknownEndpoints).toBeDefined();
 
-    expect(result.authWellknownEndpoints)
-      .not.toHaveProperty('issuer');
+    expect(result.authWellknownEndpoints).not.toHaveProperty('issuer');
   });
 
   it('should create independent endpoint configuration objects', () => {
     const first = mapOidcConfig(config);
     const second = mapOidcConfig(config);
 
-    expect(first.authWellknownEndpoints)
-      .toBeDefined();
+    expect(first.authWellknownEndpoints).toBeDefined();
 
-    expect(second.authWellknownEndpoints)
-      .toBeDefined();
+    expect(second.authWellknownEndpoints).toBeDefined();
 
-    expect(first.authWellknownEndpoints)
-      .not.toBe(second.authWellknownEndpoints);
+    expect(first.authWellknownEndpoints).not.toBe(
+      second.authWellknownEndpoints,
+    );
 
-    expect(first.authWellknownEndpoints)
-      .toEqual(second.authWellknownEndpoints);
+    expect(first.authWellknownEndpoints).toEqual(second.authWellknownEndpoints);
   });
 
   it('should generate independent endpoints for different realms', () => {
@@ -241,20 +229,15 @@ it('should map internal configuration to SDK configuration', () => {
 
     const second = mapOidcConfig({
       ...config,
-      authority:
-        'http://localhost:8080/realms/another-realm',
+      authority: 'http://localhost:8080/realms/another-realm',
     });
 
-    expect(first.authWellknownEndpoints?.tokenEndpoint)
-      .toBe(
-        'http://localhost:8080/realms/commerceops/protocol/openid-connect/token'
-      );
+    expect(first.authWellknownEndpoints?.tokenEndpoint).toBe(
+      'http://localhost:8080/realms/commerceops/protocol/openid-connect/token',
+    );
 
-    expect(second.authWellknownEndpoints?.tokenEndpoint)
-      .toBe(
-        'http://localhost:8080/realms/another-realm/protocol/openid-connect/token'
-      );
+    expect(second.authWellknownEndpoints?.tokenEndpoint).toBe(
+      'http://localhost:8080/realms/another-realm/protocol/openid-connect/token',
+    );
   });
-
-
 });

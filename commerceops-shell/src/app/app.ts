@@ -6,21 +6,23 @@ import { AuthNavigationCoordinator } from './core/auth/auth-navigation-coordinat
 // import { NxWelcome } from './nx-welcome';
 
 @Component({
-  imports: [RouterModule,RouterOutlet,GlobalNotification,SessionExpirationDialog],
+  imports: [
+    RouterModule,
+    RouterOutlet,
+    GlobalNotification,
+    SessionExpirationDialog,
+  ],
   selector: 'co-root',
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App implements OnInit {
-
-
   protected title = 'commerceops-shell';
 
-  private readonly authNavigationCoordinator =
-    inject(AuthNavigationCoordinator);
+  private readonly authNavigationCoordinator = inject(
+    AuthNavigationCoordinator,
+  );
   ngOnInit(): void {
-
-    void this.authNavigationCoordinator
-      .navigateAfterBootstrap();
+    void this.authNavigationCoordinator.navigateAfterBootstrap();
   }
 }

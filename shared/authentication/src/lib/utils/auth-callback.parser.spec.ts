@@ -19,28 +19,22 @@ describe('parseAuthCallback', () => {
 
   // TEST 2
   it('should ignore normal browser refresh', () => {
-    expect(
-      parseAuthCallback(redirectUrl, redirectUrl),
-    ).toEqual({ kind: 'NONE' });
+    expect(parseAuthCallback(redirectUrl, redirectUrl)).toEqual({
+      kind: 'NONE',
+    });
   });
 
   // TEST 3
   it('should ignore normal application routes', () => {
-    expect(
-      parseAuthCallback(
-        `${redirectUrl}products`,
-        redirectUrl,
-      ),
-    ).toEqual({ kind: 'NONE' });
+    expect(parseAuthCallback(`${redirectUrl}products`, redirectUrl)).toEqual({
+      kind: 'NONE',
+    });
   });
 
   // TEST 4
   it('should reject callback without state', () => {
     expect(
-      parseAuthCallback(
-        `${redirectUrl}?code=test-code`,
-        redirectUrl,
-      ),
+      parseAuthCallback(`${redirectUrl}?code=test-code`, redirectUrl),
     ).toEqual({ kind: 'INVALID' });
   });
 
@@ -77,10 +71,7 @@ describe('parseAuthCallback', () => {
   // TEST 8
   it('should reject an empty authorization code', () => {
     expect(
-      parseAuthCallback(
-        `${redirectUrl}?code=&state=${state}`,
-        redirectUrl,
-      ),
+      parseAuthCallback(`${redirectUrl}?code=&state=${state}`, redirectUrl),
     ).toEqual({ kind: 'INVALID' });
   });
 
@@ -116,9 +107,9 @@ describe('parseAuthCallback', () => {
 
   // TEST 12
   it('should reject a malformed URL', () => {
-    expect(
-      parseAuthCallback('invalid-url', redirectUrl),
-    ).toEqual({ kind: 'INVALID' });
+    expect(parseAuthCallback('invalid-url', redirectUrl)).toEqual({
+      kind: 'INVALID',
+    });
   });
 
   it('accepts encoded code and state values with Keycloak response metadata', () => {
@@ -149,26 +140,43 @@ describe('parseAuthCallback', () => {
   it('rejects a callback when the SDK would read a field from the path', () => {
     const redirectWithPathParameter = `${redirectUrl}app&code=other`;
 
-    expect(parseAuthCallback(
-      `${redirectWithPathParameter}?code=test&state=${state}`,
-      redirectWithPathParameter,
-    )).toEqual({ kind: 'INVALID' });
+    expect(
+      parseAuthCallback(
+        `${redirectWithPathParameter}?code=test&state=${state}`,
+        redirectWithPathParameter,
+      ),
+    ).toEqual({ kind: 'INVALID' });
   });
 
   it.each([
     ['fragment-only code and state', `#code=test&state=${state}`],
-    ['fragment parameters alongside query parameters', `?code=test&state=${state}#code=other`],
+    [
+      'fragment parameters alongside query parameters',
+      `?code=test&state=${state}#code=other`,
+    ],
     ['token-only callback parameters', '?id_token=opaque'],
-    ['a token alongside a code', `?code=test&state=${state}&access_token=opaque`],
+    [
+      'a token alongside a code',
+      `?code=test&state=${state}&access_token=opaque`,
+    ],
     ['encoded code parameter name', `?%63ode=test&state=${state}`],
-    ['encoded duplicate state parameter', `?code=test&state=${state}&st%61te=${state}`],
+    [
+      'encoded duplicate state parameter',
+      `?code=test&state=${state}&st%61te=${state}`,
+    ],
     [
       'duplicate session metadata',
       `?code=test&state=${state}&session_state=one&session_state=two`,
     ],
     ['a code parameter nested behind a raw question mark', '?other=?code=test'],
-    ['a nested code alongside the actual code', `?other=?code=other&code=test&state=${state}`],
-    ['an ambiguously encoded plus sign in the code', `?code=test+value&state=${state}`],
+    [
+      'a nested code alongside the actual code',
+      `?other=?code=other&code=test&state=${state}`,
+    ],
+    [
+      'an ambiguously encoded plus sign in the code',
+      `?code=test+value&state=${state}`,
+    ],
     ['malformed percent encoding', `?code=test%ZZ&state=${state}`],
     ['non-UTF-8 percent encoding', `?code=test%FF&state=${state}`],
     ['a control character in a code', `?code=test%0A&state=${state}`],

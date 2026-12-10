@@ -1,7 +1,6 @@
 import { isKeycloakClaims } from './keycloak-claims.validator';
 
 describe('isKeycloakClaims', () => {
-
   const validClaims = {
     sub: 'user-123',
     iss: 'http://localhost:8080/realms/commerceops',
@@ -9,13 +8,13 @@ describe('isKeycloakClaims', () => {
     name: 'Product Manager',
     email: 'manager@commerceops.example',
     realm_access: {
-      roles: ['PRODUCT_MANAGER']
+      roles: ['PRODUCT_MANAGER'],
     },
     resource_access: {
       'commerceops-shell': {
-        roles: ['products::read::catalogue']
-      }
-    }
+        roles: ['products::read::catalogue'],
+      },
+    },
   };
 
   it('should accept valid Keycloak claims', () => {
@@ -23,35 +22,36 @@ describe('isKeycloakClaims', () => {
   });
 
   it('should accept claims without optional properties', () => {
-    expect(isKeycloakClaims({
-      sub: 'user-123',
-      iss: validClaims.iss
-    })).toBe(true);
+    expect(
+      isKeycloakClaims({
+        sub: 'user-123',
+        iss: validClaims.iss,
+      }),
+    ).toBe(true);
   });
 
   it('should accept empty roles and permissions', () => {
-    expect(isKeycloakClaims({
-      ...validClaims,
-      realm_access: {
-        roles: []
-      },
-      resource_access: {
-        'commerceops-shell': {
-          roles: []
-        }
-      }
-    })).toBe(true);
+    expect(
+      isKeycloakClaims({
+        ...validClaims,
+        realm_access: {
+          roles: [],
+        },
+        resource_access: {
+          'commerceops-shell': {
+            roles: [],
+          },
+        },
+      }),
+    ).toBe(true);
   });
 
-  it.each([
-    null,
-    undefined,
-    123,
-    'invalid',
-    []
-  ])('should reject invalid input: %p', (input) => {
-    expect(isKeycloakClaims(input)).toBe(false);
-  });
+  it.each([null, undefined, 123, 'invalid', []])(
+    'should reject invalid input: %p',
+    (input) => {
+      expect(isKeycloakClaims(input)).toBe(false);
+    },
+  );
 
   it.each([
     { sub: undefined },
@@ -72,23 +72,22 @@ describe('isKeycloakClaims', () => {
     { resource_access: null },
     {
       resource_access: {
-        'commerceops-shell': null
-      }
+        'commerceops-shell': null,
+      },
     },
     {
       resource_access: {
         'commerceops-shell': {
-          roles: ['read', 123]
-        }
-      }
-    }
+          roles: ['read', 123],
+        },
+      },
+    },
   ])('should reject malformed claims: %p', (overrides) => {
-
-    expect(isKeycloakClaims({
-      ...validClaims,
-      ...overrides
-    })).toBe(false);
-
+    expect(
+      isKeycloakClaims({
+        ...validClaims,
+        ...overrides,
+      }),
+    ).toBe(false);
   });
-
 });

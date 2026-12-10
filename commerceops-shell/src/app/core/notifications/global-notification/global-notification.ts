@@ -1,4 +1,3 @@
-
 import {
   Component,
   ChangeDetectionStrategy,
@@ -7,9 +6,7 @@ import {
   signal,
 } from '@angular/core';
 
-import {
-  takeUntilDestroyed,
-} from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import {
   ErrorNotificationService,
@@ -29,32 +26,24 @@ interface ActiveNotification {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GlobalNotification {
+  private readonly notificationService = inject(ErrorNotificationService);
 
-  private readonly notificationService =
-    inject(ErrorNotificationService);
-
-  private readonly destroyRef =
-    inject(DestroyRef);
+  private readonly destroyRef = inject(DestroyRef);
 
   private readonly notificationDurationMs = 5000;
 
   private notificationSequence = 0;
 
-  private dismissTimer:
-    ReturnType<typeof setTimeout> | null = null;
+  private dismissTimer: ReturnType<typeof setTimeout> | null = null;
 
-  private readonly activeNotification =
-    signal<ActiveNotification | null>(null);
+  private readonly activeNotification = signal<ActiveNotification | null>(null);
 
-  protected readonly notification =
-    this.activeNotification.asReadonly();
+  protected readonly notification = this.activeNotification.asReadonly();
 
   constructor() {
     this.notificationService.notifications$
-      .pipe(
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe(event => {
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((event) => {
         this.showNotification(event);
       });
 
@@ -63,10 +52,7 @@ export class GlobalNotification {
     });
   }
 
-  private showNotification(
-    event: HttpErrorEvent
-  ): void {
-
+  private showNotification(event: HttpErrorEvent): void {
     this.clearDismissTimer();
 
     const id = ++this.notificationSequence;
@@ -77,11 +63,9 @@ export class GlobalNotification {
     });
 
     this.dismissTimer = setTimeout(() => {
-
       if (this.activeNotification()?.id === id) {
         this.dismiss();
       }
-
     }, this.notificationDurationMs);
   }
 
@@ -91,7 +75,6 @@ export class GlobalNotification {
   }
 
   private clearDismissTimer(): void {
-
     if (this.dismissTimer !== null) {
       clearTimeout(this.dismissTimer);
       this.dismissTimer = null;

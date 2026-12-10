@@ -1,15 +1,8 @@
 import { inject } from '@angular/core';
 
-import {
-    HttpContext,
-  HttpInterceptorFn,
-} from '@angular/common/http';
+import { HttpContext, HttpInterceptorFn } from '@angular/common/http';
 
-import {
-  defer,
-  switchMap,
-  throwError,
-} from 'rxjs';
+import { defer, switchMap, throwError } from 'rxjs';
 
 import { AuthFacade } from '../facade/auth.facade';
 
@@ -17,16 +10,10 @@ import { TRUSTED_APIS } from '../tokens/trusted-apis.token';
 
 import { SKIP_AUTH } from '../tokens/skip-auth.token';
 
-import {
-  isTrustedApiUrl,
-} from '../validators/trusted-api-url.validator';
+import { isTrustedApiUrl } from '../validators/trusted-api-url.validator';
 import { AUTH_SESSION_GENERATION } from '../tokens/auth-session-generation.token';
 
-export const authInterceptor: HttpInterceptorFn = (
-  request,
-  next,
-) => {
-
+export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const trustedApis = inject(TRUSTED_APIS);
 
   // 1. Explicitly excluded requests
@@ -47,21 +34,14 @@ export const authInterceptor: HttpInterceptorFn = (
   const authFacade = inject(AuthFacade);
 
   return defer(() => {
-
     // Capture ownership at subscription time
     const generation = authFacade.sessionGeneration;
 
     return defer(() => authFacade.getAccessToken()).pipe(
-
-      switchMap(token => {
-
+      switchMap((token) => {
         // 4. Prevent obsolete session requests
-        if (
-          generation !== authFacade.sessionGeneration
-        ) {
-          return throwError(
-            () => new Error('AUTH_SESSION_CHANGED')
-          );
+        if (generation !== authFacade.sessionGeneration) {
+          return throwError(() => new Error('AUTH_SESSION_CHANGED'));
         }
 
         // 5. No available access token
@@ -71,25 +51,17 @@ export const authInterceptor: HttpInterceptorFn = (
 
         // 6. Reject tokens from invalidated sessions
         if (!authFacade.isAuthenticated()) {
-          return throwError(
-            () => new Error('AUTH_SESSION_INVALID')
-          );
+          return throwError(() => new Error('AUTH_SESSION_INVALID'));
         }
 
         // 7. Attach the access token
         const context = new HttpContext();
 
         for (const key of request.context.keys()) {
-          context.set(
-            key,
-            request.context.get(key)
-          );
+          context.set(key, request.context.get(key));
         }
 
-        context.set(
-          AUTH_SESSION_GENERATION,
-          generation
-        );
+        context.set(AUTH_SESSION_GENERATION, generation);
 
         const authenticatedRequest = request.clone({
           context,
@@ -98,11 +70,7 @@ export const authInterceptor: HttpInterceptorFn = (
           },
         });
         return next(authenticatedRequest);
-
       }),
-
     );
-
   });
-
 };

@@ -42,17 +42,15 @@ import { ReturnUrlStorageService } from '../services/return-url-storage.service'
 export class OidcAuthStrategy implements AuthStrategy {
   readonly provider = 'OIDC' as const;
 
-  private readonly lifecycleEventSubject =
-  new Subject<AuthLifecycleEvent>();
+  private readonly lifecycleEventSubject = new Subject<AuthLifecycleEvent>();
 
-  readonly lifecycleEvents$ =
-  this.lifecycleEventSubject.asObservable();
+  readonly lifecycleEvents$ = this.lifecycleEventSubject.asObservable();
 
   private readonly oidcService = inject(OidcSecurityService);
 
   private readonly publicEventsService = inject(PublicEventsService);
 
-private readonly destroyRef = inject(DestroyRef);
+  private readonly destroyRef = inject(DestroyRef);
 
   private readonly config = inject(AUTH_CONFIG);
 
@@ -77,8 +75,7 @@ private readonly destroyRef = inject(DestroyRef);
 
   private tokenAccessAllowed = false;
 
-  private readonly returnUrlStorage =
-  inject(ReturnUrlStorageService);
+  private readonly returnUrlStorage = inject(ReturnUrlStorageService);
 
   private readonly document = inject(DOCUMENT);
 
@@ -87,7 +84,6 @@ private readonly destroyRef = inject(DestroyRef);
     readonly generation: number;
   } | null = null;
 
-
   constructor() {
     this.subscribeToSdkEvents();
   }
@@ -95,18 +91,17 @@ private readonly destroyRef = inject(DestroyRef);
   // PUBLIC: Initialize authentication
   // --------------------------------------------------
   initialize(): Promise<AuthState> {
-
     // KEEP EXISTING
     if (this.logoutPromise) {
       return Promise.resolve({
-        status: 'LOGGING_OUT'
+        status: 'LOGGING_OUT',
       });
     }
 
     // KEEP EXISTING
     if (this.locallySignedOut && !this.loginRequested) {
       return Promise.resolve({
-        status: 'UNAUTHENTICATED'
+        status: 'UNAUTHENTICATED',
       });
     }
 
@@ -122,42 +117,28 @@ private readonly destroyRef = inject(DestroyRef);
     const cancel$ = new ReplaySubject<void>(1);
 
     // ADD THIS
-    let resolveInitialization!: (
-      state: AuthState
-    ) => void;
+    let resolveInitialization!: (state: AuthState) => void;
 
-    let rejectInitialization!: (
-      error: unknown
-    ) => void;
+    let rejectInitialization!: (error: unknown) => void;
 
     // ADD THIS
-    const operation = new Promise<AuthState>(
-      (resolve, reject) => {
-
-        resolveInitialization = resolve;
-        rejectInitialization = reject;
-
-      }
-    );
+    const operation = new Promise<AuthState>((resolve, reject) => {
+      resolveInitialization = resolve;
+      rejectInitialization = reject;
+    });
 
     // CHANGE HERE
     // Publish ownership before executing callbacks.
     this.initializationCancel$ = cancel$;
 
     const initializationPromise = operation.finally(() => {
-
       cancel$.complete();
 
       // Only the owning operation may clear its references.
-      if (
-        this.initializationPromise === initializationPromise
-      ) {
-
+      if (this.initializationPromise === initializationPromise) {
         this.initializationCancel$ = null;
         this.initializationPromise = null;
-
       }
-
     });
 
     this.initializationPromise = initializationPromise;
@@ -168,54 +149,39 @@ private readonly destroyRef = inject(DestroyRef);
 
     // ADD THIS
     // A synchronous callback may have initiated logout.
-    if (
-      generation !== this.sessionGeneration ||
-      this.logoutPromise
-    ) {
-
+    if (generation !== this.sessionGeneration || this.logoutPromise) {
       resolveInitialization({
-        status: 'UNAUTHENTICATED'
+        status: 'UNAUTHENTICATED',
       });
 
       return initializationPromise;
-
     }
 
     // CHANGE HERE
     this.performInitialization(cancel$, generation)
       .then((state): AuthState => {
-
         // KEEP EXISTING
         if (generation !== this.sessionGeneration) {
           return {
-            status: 'UNAUTHENTICATED'
+            status: 'UNAUTHENTICATED',
           };
         }
 
         // KEEP EXISTING
         if (state.status === 'AUTHENTICATED') {
-
           this.locallySignedOut = false;
           this.tokenAccessAllowed = true;
-
         } else {
-
           this.tokenAccessAllowed = false;
-
         }
 
         this.loginRequested = false;
 
         return state;
-
       })
-      .then(
-        resolveInitialization,
-        rejectInitialization
-      );
+      .then(resolveInitialization, rejectInitialization);
 
     return initializationPromise;
-
   }
   // --------------------------------------------------
   // PRIVATE: Execute authentication initialization
@@ -246,9 +212,10 @@ private readonly destroyRef = inject(DestroyRef);
         return callbackFailure;
       }
 
-      const transactionState = callback.kind === 'AUTHORIZATION_CODE'
-        ? callback.transactionState
-        : null;
+      const transactionState =
+        callback.kind === 'AUTHORIZATION_CODE'
+          ? callback.transactionState
+          : null;
 
       if (transactionState !== null) {
         const registeredState = await this.awaitInitializationStep(
@@ -256,7 +223,10 @@ private readonly destroyRef = inject(DestroyRef);
           cancel$,
         );
 
-        if (generation !== this.sessionGeneration || registeredState !== transactionState) {
+        if (
+          generation !== this.sessionGeneration ||
+          registeredState !== transactionState
+        ) {
           return callbackFailure;
         }
       }
@@ -272,23 +242,34 @@ private readonly destroyRef = inject(DestroyRef);
 
           let checkingCallback = false;
           // PublicEventsService replays its most recent event at subscription time.
-          const validationSubscription = this.publicEventsService.registerForEvents()
-            .subscribe(event => {
-              if (!checkingCallback || sdkCompletedCallback || event.type !== EventTypes.NewAuthenticationResult) return;
+          const validationSubscription = this.publicEventsService
+            .registerForEvents()
+            .subscribe((event) => {
+              if (
+                !checkingCallback ||
+                sdkCompletedCallback ||
+                event.type !== EventTypes.NewAuthenticationResult
+              )
+                return;
 
               const result: AuthStateResult | undefined = event.value;
               if (result?.isRenewProcess !== false || !result.configId) return;
 
-              if (result.isAuthenticated === true && result.validationResult === ValidationResult.Ok) {
+              if (
+                result.isAuthenticated === true &&
+                result.validationResult === ValidationResult.Ok
+              ) {
                 validatedConfigs.add(result.configId);
               } else {
                 validatedConfigs.delete(result.configId);
               }
             });
 
-          validationSubscription.add(this.oidcService.stsCallback$.subscribe(() => {
-            if (checkingCallback) sdkCompletedCallback = true;
-          }));
+          validationSubscription.add(
+            this.oidcService.stsCallback$.subscribe(() => {
+              if (checkingCallback) sdkCompletedCallback = true;
+            }),
+          );
 
           checkingCallback = true;
           return defer(() => this.oidcService.checkAuth(url)).pipe(
@@ -311,15 +292,25 @@ private readonly destroyRef = inject(DestroyRef);
       if (transactionState !== null) {
         const { configId } = response;
 
-        if (!response.isAuthenticated || !sdkCompletedCallback || !configId || !validatedConfigs.has(configId)) {
+        if (
+          !response.isAuthenticated ||
+          !sdkCompletedCallback ||
+          !configId ||
+          !validatedConfigs.has(configId)
+        ) {
           return callbackFailure;
         }
 
         // The SDK records the callback state alongside the exchanged tokens for this configuration.
         const matchesTransaction = await this.awaitInitializationStep(
           defer(() => this.oidcService.getAuthenticationResult(configId)).pipe(
-            map((result: unknown) => typeof result === 'object' && result !== null &&
-              'state' in result && result.state === transactionState),
+            map(
+              (result: unknown) =>
+                typeof result === 'object' &&
+                result !== null &&
+                'state' in result &&
+                result.state === transactionState,
+            ),
           ),
           cancel$,
         );
@@ -346,10 +337,13 @@ private readonly destroyRef = inject(DestroyRef);
       const { idClaims, accessClaims } = await firstValueFrom(
         forkJoin({
           idClaims: defer(() =>
-            this.oidcService.getPayloadFromIdToken(false, response.configId)
+            this.oidcService.getPayloadFromIdToken(false, response.configId),
           ).pipe(take(1), timeout({ first: AUTH_TIMEOUT.TOKEN_EXTRACTION })),
           accessClaims: defer(() =>
-            this.oidcService.getPayloadFromAccessToken(false, response.configId)
+            this.oidcService.getPayloadFromAccessToken(
+              false,
+              response.configId,
+            ),
           ).pipe(take(1), timeout({ first: AUTH_TIMEOUT.TOKEN_EXTRACTION })),
         }).pipe(takeUntil(cancel$)),
       );
@@ -438,11 +432,16 @@ private readonly destroyRef = inject(DestroyRef);
     }
   }
 
-  private awaitInitializationStep<T>(source$: Observable<T>, cancel$: ReplaySubject<void>): Promise<T> {
-    return firstValueFrom(source$.pipe(
-      timeout({ first: AUTH_TIMEOUT.INITIALIZATION }),
-      takeUntil(cancel$),
-    ));
+  private awaitInitializationStep<T>(
+    source$: Observable<T>,
+    cancel$: ReplaySubject<void>,
+  ): Promise<T> {
+    return firstValueFrom(
+      source$.pipe(
+        timeout({ first: AUTH_TIMEOUT.INITIALIZATION }),
+        takeUntil(cancel$),
+      ),
+    );
   }
 
   async login(): Promise<void> {
@@ -476,16 +475,13 @@ private readonly destroyRef = inject(DestroyRef);
       }
 
       // ADD THIS
-      const transactionState =
-        createAuthTransactionState();
+      const transactionState = createAuthTransactionState();
 
       const cancel$ = this.tokenOperationCancel$;
 
       // ADD THIS
       const registered = await firstValueFrom(
-        defer(() =>
-          this.oidcService.setState(transactionState),
-        ).pipe(
+        defer(() => this.oidcService.setState(transactionState)).pipe(
           take(1),
           timeout({
             first: AUTH_TIMEOUT.INITIALIZATION,
@@ -500,16 +496,12 @@ private readonly destroyRef = inject(DestroyRef);
       }
 
       if (registered !== true) {
-        throw new Error(
-          'AUTH_TRANSACTION_REGISTRATION_FAILED',
-        );
+        throw new Error('AUTH_TRANSACTION_REGISTRATION_FAILED');
       }
 
       // ADD THIS
       const destinationBound =
-        this.returnUrlStorage.bindTransaction(
-          transactionState,
-        );
+        this.returnUrlStorage.bindTransaction(transactionState);
 
       if (!destinationBound) {
         this.returnUrlStorage.clear();
@@ -529,9 +521,7 @@ private readonly destroyRef = inject(DestroyRef);
       }
 
       this.loginRequested = true;
-
     } catch (error: unknown) {
-
       // Ignore cancellation of an obsolete operation.
       if (!this.isLoginOperationCurrent(generation)) {
         return;
@@ -540,42 +530,40 @@ private readonly destroyRef = inject(DestroyRef);
       this.returnUrlStorage.clear();
 
       throw error;
-
     } finally {
       this.loginInProgress = false;
     }
   }
 
-logout(): Promise<void> {
+  logout(): Promise<void> {
+    // KEEP EXISTING
+    if (this.logoutPromise) {
+      return this.logoutPromise;
+    }
 
-  // KEEP EXISTING
-  if (this.logoutPromise) {
+    // KEEP EXISTING
+    this.locallySignedOut = true;
+    this.loginRequested = false;
+
+    // CHANGE HERE
+    // Establish single-flight ownership before
+    // invoking synchronous cancellation callbacks.
+    this.logoutPromise = Promise.resolve()
+      .then(() => this.performLogout())
+      .finally(() => {
+        this.logoutPromise = null;
+      });
+
+    // MOVED HERE
+    this.invalidateSessionGeneration();
+
+    // KEEP EXISTING
+    this.initializationCancel$?.next();
+
+    this.returnUrlStorage.clear();
+
     return this.logoutPromise;
   }
-
-  // KEEP EXISTING
-  this.locallySignedOut = true;
-  this.loginRequested = false;
-
-  // CHANGE HERE
-  // Establish single-flight ownership before
-  // invoking synchronous cancellation callbacks.
-  this.logoutPromise = Promise.resolve()
-    .then(() => this.performLogout())
-    .finally(() => {
-      this.logoutPromise = null;
-    });
-
-  // MOVED HERE
-  this.invalidateSessionGeneration();
-
-  // KEEP EXISTING
-  this.initializationCancel$?.next();
-
-  this.returnUrlStorage.clear();
-
-  return this.logoutPromise;
-}
 
   // CHANGE HERE
   private async performLogout(): Promise<void> {
@@ -628,10 +616,7 @@ logout(): Promise<void> {
     }
   }
 
-  hasValidatedCallback(
-    transactionState: string,
-  ): boolean {
-
+  hasValidatedCallback(transactionState: string): boolean {
     const evidence = this.validatedCallback;
 
     return (
@@ -647,7 +632,6 @@ logout(): Promise<void> {
   // --------------------------------------------------
 
   private invalidateSessionGeneration(): void {
-
     // ADD THIS
     this.validatedCallback = null;
 
@@ -655,20 +639,20 @@ logout(): Promise<void> {
     this.tokenAccessAllowed = false;
     this.sessionGeneration++;
 
-    const previousCancel$ =
-      this.tokenOperationCancel$;
+    const previousCancel$ = this.tokenOperationCancel$;
 
-    this.tokenOperationCancel$ =
-      new ReplaySubject<void>(1);
+    this.tokenOperationCancel$ = new ReplaySubject<void>(1);
 
     previousCancel$.next();
     previousCancel$.complete();
   }
   private isTokenAccessAllowed(generation: number): boolean {
-    return !this.logoutPromise &&
+    return (
+      !this.logoutPromise &&
       !this.locallySignedOut &&
       this.tokenAccessAllowed &&
-      generation === this.sessionGeneration;
+      generation === this.sessionGeneration
+    );
   }
 
   async getAccessToken(): Promise<string | null> {
@@ -682,9 +666,12 @@ logout(): Promise<void> {
 
     try {
       const token = await firstValueFrom(
-        this.oidcService.getAccessToken().pipe(
-          timeout({ first: AUTH_TIMEOUT.TOKEN_RETRIEVAL }),takeUntil(cancel$)
-        )
+        this.oidcService
+          .getAccessToken()
+          .pipe(
+            timeout({ first: AUTH_TIMEOUT.TOKEN_RETRIEVAL }),
+            takeUntil(cancel$),
+          ),
       );
 
       if (!this.isTokenAccessAllowed(generation)) {
@@ -702,7 +689,6 @@ logout(): Promise<void> {
   }
 
   async refreshAccessToken(): Promise<string | null> {
-
     const generation = this.sessionGeneration;
 
     if (!this.isTokenAccessAllowed(generation)) {
@@ -712,16 +698,14 @@ logout(): Promise<void> {
     const cancel$ = this.tokenOperationCancel$;
 
     try {
-
       const response = await firstValueFrom(
-        defer(() => this.oidcService.forceRefreshSession())
-          .pipe(
-            take(1),
-            timeout({
-              first: AUTH_TIMEOUT.TOKEN_RENEWAL
-            }),
-            takeUntil(cancel$)
-          )
+        defer(() => this.oidcService.forceRefreshSession()).pipe(
+          take(1),
+          timeout({
+            first: AUTH_TIMEOUT.TOKEN_RENEWAL,
+          }),
+          takeUntil(cancel$),
+        ),
       );
 
       if (!this.isTokenAccessAllowed(generation)) {
@@ -737,9 +721,7 @@ logout(): Promise<void> {
       }
 
       return response.accessToken;
-
     } catch (error) {
-
       if (!this.isTokenAccessAllowed(generation)) {
         return null;
       }
@@ -751,40 +733,30 @@ logout(): Promise<void> {
   private subscribeToSdkEvents(): void {
     this.publicEventsService
       .registerForEvents()
-      .pipe(
-        takeUntilDestroyed(this.destroyRef)
-      )
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: event => {
-          this.handleSdkEvent(
-            event.type,
-            event.value
-          );
-        }
+        next: (event) => {
+          this.handleSdkEvent(event.type, event.value);
+        },
       });
   }
-  private handleSdkEvent(
-    eventType: EventTypes,
-    eventValue?: unknown
-  ): void {
-
+  private handleSdkEvent(eventType: EventTypes, eventValue?: unknown): void {
     switch (eventType) {
-
       case EventTypes.SilentRenewStarted:
         this.lifecycleEventSubject.next({
-          type: 'TOKEN_RENEWAL_STARTED'
+          type: 'TOKEN_RENEWAL_STARTED',
         });
         break;
 
       case EventTypes.SilentRenewFailed:
         this.lifecycleEventSubject.next({
-          type: 'TOKEN_RENEWAL_FAILED'
+          type: 'TOKEN_RENEWAL_FAILED',
         });
         break;
 
       case EventTypes.TokenExpired:
         this.lifecycleEventSubject.next({
-          type: 'ACCESS_TOKEN_EXPIRED'
+          type: 'ACCESS_TOKEN_EXPIRED',
         });
         break;
 
@@ -796,28 +768,16 @@ logout(): Promise<void> {
         break;
     }
   }
-  private handleAuthenticationResult(
-    result: unknown
-  ): void {
-
-    if (
-      typeof result !== 'object' ||
-      result === null
-    ) {
+  private handleAuthenticationResult(result: unknown): void {
+    if (typeof result !== 'object' || result === null) {
       return;
     }
 
-    if (
-      !('isRenewProcess' in result) ||
-      result.isRenewProcess !== true
-    ) {
+    if (!('isRenewProcess' in result) || result.isRenewProcess !== true) {
       return;
     }
 
-    if (
-      !('configId' in result) ||
-      typeof result.configId !== 'string'
-    ) {
+    if (!('configId' in result) || typeof result.configId !== 'string') {
       return;
     }
 
@@ -826,9 +786,7 @@ logout(): Promise<void> {
     // must be validated before publishing TOKEN_RENEWED.
   }
 
-  private isLoginOperationCurrent(
-    generation: number,
-  ): boolean {
+  private isLoginOperationCurrent(generation: number): boolean {
     return (
       this.loginInProgress &&
       generation === this.sessionGeneration &&

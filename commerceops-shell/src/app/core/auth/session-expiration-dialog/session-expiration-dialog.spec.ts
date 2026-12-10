@@ -22,9 +22,7 @@ describe('SessionExpirationDialog', () => {
     mockAuthFacade.isSessionExpired.set(false);
     mockAuthFacade.isAuthenticating.set(false);
 
-    mockAuthFacade.login
-      .mockReset()
-      .mockResolvedValue(undefined);
+    mockAuthFacade.login.mockReset().mockResolvedValue(undefined);
 
     await TestBed.configureTestingModule({
       imports: [SessionExpirationDialog],
@@ -37,9 +35,7 @@ describe('SessionExpirationDialog', () => {
       ],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(
-      SessionExpirationDialog,
-    );
+    fixture = TestBed.createComponent(SessionExpirationDialog);
 
     component = fixture.componentInstance;
 

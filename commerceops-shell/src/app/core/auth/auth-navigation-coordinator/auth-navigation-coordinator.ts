@@ -1,190 +1,161 @@
+import { inject, Injectable, DOCUMENT } from '@angular/core';
+
+import { NavigationEnd, Router } from '@angular/router';
+
+import { filter, firstValueFrom, take, timeout } from 'rxjs';
+
 import {
-    inject,
-    Injectable,
-    DOCUMENT,
-  } from '@angular/core';
+  AUTH_CONFIG,
+  AuthFacade,
+  ReturnUrlStorageService,
+  parseAuthCallback,
+} from '@org/authentication';
 
-  import {
-    NavigationEnd,
-    Router,
-  } from '@angular/router';
+interface PendingNavigation {
+  readonly destination: string;
+  readonly generation: number;
+  readonly requiresAuthentication: boolean;
+}
 
-  import {
-    filter,
-    firstValueFrom,
-    take,
-    timeout,
-  } from 'rxjs';
+@Injectable({
+  providedIn: 'root',
+})
+export class AuthNavigationCoordinator {
+  private readonly document = inject(DOCUMENT);
 
-  import {
-    AUTH_CONFIG,
-    AuthFacade,
-    ReturnUrlStorageService,
-    parseAuthCallback,
-  } from '@org/authentication';
+  private readonly router = inject(Router);
 
-  interface PendingNavigation {
-    readonly destination: string;
-    readonly generation: number;
-    readonly requiresAuthentication: boolean;
-  }
+  private readonly config = inject(AUTH_CONFIG);
 
-  @Injectable({
-    providedIn: 'root',
-  })
-  export class AuthNavigationCoordinator {
+  private readonly authFacade = inject(AuthFacade);
 
-    private readonly document = inject(DOCUMENT);
+  private readonly returnUrlStorage = inject(ReturnUrlStorageService);
 
-    private readonly router = inject(Router);
+  private initializationPromise: Promise<void> | null = null;
 
-    private readonly config = inject(AUTH_CONFIG);
+  private pendingNavigation: PendingNavigation | null = null;
 
-    private readonly authFacade = inject(AuthFacade);
+  private navigationStarted = false;
 
-    private readonly returnUrlStorage =
-      inject(ReturnUrlStorageService);
-
-    private initializationPromise: Promise<void> | null = null;
-
-    private pendingNavigation: PendingNavigation | null = null;
-
-    private navigationStarted = false;
-
-    initialize(): Promise<void> {
-
-      if (this.initializationPromise) {
-        return this.initializationPromise;
-      }
-
-      this.initializationPromise = Promise.resolve()
-        .then(() => this.prepareNavigation());
-
+  initialize(): Promise<void> {
+    if (this.initializationPromise) {
       return this.initializationPromise;
     }
 
-    private async prepareNavigation(): Promise<void> {
+    this.initializationPromise = Promise.resolve().then(() =>
+      this.prepareNavigation(),
+    );
 
-      const config = this.config;
+    return this.initializationPromise;
+  }
 
-      if (config.provider !== 'OIDC') {
-        await this.authFacade.initialize();
-        return;
-      }
+  private async prepareNavigation(): Promise<void> {
+    const config = this.config;
 
-      // Capture callback before SDK history cleanup.
-      const callback = parseAuthCallback(
-        this.document.location.href,
-        config.redirectUrl,
-      );
+    if (config.provider !== 'OIDC') {
+      await this.authFacade.initialize();
+      return;
+    }
 
-      const initialization =
-        this.authFacade.initialize();
+    // Capture callback before SDK history cleanup.
+    const callback = parseAuthCallback(
+      this.document.location.href,
+      config.redirectUrl,
+    );
 
-      const generation =
-        this.authFacade.sessionGeneration;
+    const initialization = this.authFacade.initialize();
 
-      const result = await initialization;
+    const generation = this.authFacade.sessionGeneration;
 
-      // Reject obsolete initialization results.
-      if (
-        generation !== this.authFacade.sessionGeneration
-      ) {
-        return;
-      }
+    const result = await initialization;
 
-      // Normal refresh: preserve current route.
-      if (callback.kind === 'NONE') {
-        return;
-      }
+    // Reject obsolete initialization results.
+    if (generation !== this.authFacade.sessionGeneration) {
+      return;
+    }
 
-      // Failed or malformed callback.
-      if (
-        callback.kind !== 'AUTHORIZATION_CODE' ||
-        result.status !== 'AUTHENTICATED' ||
-        !this.authFacade.hasValidatedCallback(callback.transactionState, generation)
-      ) {
-        this.returnUrlStorage.clear();
+    // Normal refresh: preserve current route.
+    if (callback.kind === 'NONE') {
+      return;
+    }
 
-        this.pendingNavigation = {
-          destination: '/auth-error',
-          generation,
-          requiresAuthentication: false,
-        };
-
-        return;
-      }
-
-      // Restore only a transaction-matched destination.
-      const destination =
-        this.returnUrlStorage.consumeForTransaction(
-          callback.transactionState,
-        ) ?? '/dashboard';
+    // Failed or malformed callback.
+    if (
+      callback.kind !== 'AUTHORIZATION_CODE' ||
+      result.status !== 'AUTHENTICATED' ||
+      !this.authFacade.hasValidatedCallback(
+        callback.transactionState,
+        generation,
+      )
+    ) {
+      this.returnUrlStorage.clear();
 
       this.pendingNavigation = {
-        destination,
+        destination: '/auth-error',
         generation,
-        requiresAuthentication: true,
+        requiresAuthentication: false,
       };
+
+      return;
     }
 
-    async navigateAfterBootstrap(): Promise<void> {
+    // Restore only a transaction-matched destination.
+    const destination =
+      this.returnUrlStorage.consumeForTransaction(callback.transactionState) ??
+      '/dashboard';
 
-      if (this.navigationStarted) {
-        return;
-      }
+    this.pendingNavigation = {
+      destination,
+      generation,
+      requiresAuthentication: true,
+    };
+  }
 
-      this.navigationStarted = true;
+  async navigateAfterBootstrap(): Promise<void> {
+    if (this.navigationStarted) {
+      return;
+    }
 
-      const pending = this.pendingNavigation;
+    this.navigationStarted = true;
 
-      this.pendingNavigation = null;
+    const pending = this.pendingNavigation;
 
-      if (!pending) {
-        return;
-      }
+    this.pendingNavigation = null;
 
-      try {
+    if (!pending) {
+      return;
+    }
 
-        // Wait for initial Angular navigation.
-        if (!this.router.navigated) {
-
-          await firstValueFrom(
-            this.router.events.pipe(
-              filter(
-                event => event instanceof NavigationEnd,
-              ),
-              take(1),
-              timeout({ first: 15_000 }),
-            ),
-          );
-        }
-
-        // Revalidate session ownership.
-        if (
-          pending.generation !==
-          this.authFacade.sessionGeneration
-        ) {
-          return;
-        }
-
-        if (
-          pending.requiresAuthentication &&
-          !this.authFacade.isAuthenticated()
-        ) {
-          return;
-        }
-
-        await this.router.navigateByUrl(
-          pending.destination,
-          {
-            replaceUrl: true,
-          },
+    try {
+      // Wait for initial Angular navigation.
+      if (!this.router.navigated) {
+        await firstValueFrom(
+          this.router.events.pipe(
+            filter((event) => event instanceof NavigationEnd),
+            take(1),
+            timeout({ first: 15_000 }),
+          ),
         );
-
-      } catch {
-        // Do not expose callback details or retry
-        // obsolete navigation automatically.
       }
+
+      // Revalidate session ownership.
+      if (pending.generation !== this.authFacade.sessionGeneration) {
+        return;
+      }
+
+      if (
+        pending.requiresAuthentication &&
+        !this.authFacade.isAuthenticated()
+      ) {
+        return;
+      }
+
+      await this.router.navigateByUrl(pending.destination, {
+        replaceUrl: true,
+      });
+    } catch {
+      // Do not expose callback details or retry
+      // obsolete navigation automatically.
     }
   }
+}

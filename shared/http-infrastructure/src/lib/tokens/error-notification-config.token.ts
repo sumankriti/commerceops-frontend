@@ -5,12 +5,10 @@ export interface ErrorNotificationConfig {
 }
 
 export const ERROR_NOTIFICATION_CONFIG =
-  new InjectionToken<ErrorNotificationConfig>(
-    'ERROR_NOTIFICATION_CONFIG',
-    {
-      providedIn: 'root',
-      factory: () => Object.freeze({
+  new InjectionToken<ErrorNotificationConfig>('ERROR_NOTIFICATION_CONFIG', {
+    providedIn: 'root',
+    factory: () =>
+      Object.freeze({
         deduplicationWindowMs: 5000,
       }),
-    }
-  );
+  });

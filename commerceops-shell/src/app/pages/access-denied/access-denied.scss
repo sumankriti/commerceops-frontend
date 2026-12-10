@@ -1,121 +1,121 @@
 :host {
-    display: block;
+  display: block;
+}
+
+.access-denied {
+  display: grid;
+  place-items: center;
+  min-block-size: 60vh;
+  padding: 2rem;
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-inline-size: 32rem;
+    text-align: center;
   }
 
-  .access-denied {
+  &__icon {
     display: grid;
     place-items: center;
-    min-block-size: 60vh;
-    padding: 2rem;
+    inline-size: 5rem;
+    block-size: 5rem;
+    margin-block-end: 1.5rem;
+    border-radius: 50%;
+    background: rgba(220, 38, 38, 0.1);
+    color: #dc2626;
 
-    &__content {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      max-inline-size: 32rem;
-      text-align: center;
+    svg {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+    }
+  }
+
+  &__status {
+    margin: 0 0 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    opacity: 0.8;
+  }
+
+  h1 {
+    margin: 0 0 1rem;
+    font-size: 2rem;
+    line-height: 1.2;
+  }
+
+  &__description {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.7;
+    opacity: 0.85;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-block-start: 2rem;
+  }
+
+  &__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 2.75rem;
+    padding: 0.75rem 1.25rem;
+    border: 0.0625rem solid currentColor;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+
+    &--primary {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
+      color: #ffffff;
     }
 
-    &__icon {
-      display: grid;
-      place-items: center;
-      inline-size: 5rem;
-      block-size: 5rem;
-      margin-block-end: 1.5rem;
-      border-radius: 50%;
-      background: rgba(220, 38, 38, 0.1);
-      color: #dc2626;
-
-      svg {
-        inline-size: 2.75rem;
-        block-size: 2.75rem;
-      }
-    }
-
-    &__status {
-      margin: 0 0 0.75rem;
-      font-size: 0.875rem;
-      font-weight: 600;
-      opacity: 0.8;
-    }
-
-    h1 {
-      margin: 0 0 1rem;
-      font-size: 2rem;
-      line-height: 1.2;
-    }
-
-    &__description {
-      margin: 0;
-      font-size: 1rem;
-      line-height: 1.7;
+    &:hover:not(:disabled) {
       opacity: 0.85;
     }
 
+    &:focus-visible {
+      outline: 0.125rem solid currentColor;
+      outline-offset: 0.25rem;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  &__error {
+    margin-block-start: 1rem;
+    font-size: 0.875rem;
+    color: inherit;
+    font-weight: 600;
+  }
+}
+
+@media (max-width: 48rem) {
+  .access-denied {
+    padding: 1rem;
+
+    h1 {
+      font-size: 1.5rem;
+    }
+
     &__actions {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 0.75rem;
-      margin-block-start: 2rem;
-    }
-
-    &__button {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-block-size: 2.75rem;
-      padding: 0.75rem 1.25rem;
-      border: 0.0625rem solid currentColor;
-      border-radius: 0.5rem;
-      background: transparent;
-      color: inherit;
-      font: inherit;
-      font-size: 0.875rem;
-      font-weight: 500;
-      text-decoration: none;
-      cursor: pointer;
-
-      &--primary {
-        background: #1d4ed8;
-        border-color: #1d4ed8;
-        color: #ffffff;
-      }
-
-      &:hover:not(:disabled) {
-        opacity: 0.85;
-      }
-
-      &:focus-visible {
-        outline: 0.125rem solid currentColor;
-        outline-offset: 0.25rem;
-      }
-
-      &:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
-      }
-    }
-
-    &__error {
-      margin-block-start: 1rem;
-      font-size: 0.875rem;
-      color: inherit;
-      font-weight: 600;
+      flex-direction: column;
+      inline-size: 100%;
     }
   }
-
-  @media (max-width: 48rem) {
-    .access-denied {
-      padding: 1rem;
-
-      h1 {
-        font-size: 1.5rem;
-      }
-
-      &__actions {
-        flex-direction: column;
-        inline-size: 100%;
-      }
-    }
-  }
+}

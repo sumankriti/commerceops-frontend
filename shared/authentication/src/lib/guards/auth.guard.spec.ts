@@ -1,4 +1,3 @@
-
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
@@ -48,7 +47,10 @@ describe('authGuard', () => {
         },
         {
           provide: RETURN_URL_CONFIG,
-          useValue: { allowedRoutes: ['/dashboard', '/products'], ttlMs: 600_000 },
+          useValue: {
+            allowedRoutes: ['/dashboard', '/products'],
+            ttlMs: 600_000,
+          },
         },
       ],
     });
@@ -61,14 +63,9 @@ describe('authGuard', () => {
     jest.useRealTimers();
   });
 
-  function executeGuard(
-    url = '/products/123',
-  ): Observable<boolean | UrlTree> {
+  function executeGuard(url = '/products/123'): Observable<boolean | UrlTree> {
     return TestBed.runInInjectionContext(() =>
-      authGuard(
-        {} as ActivatedRouteSnapshot,
-        { url } as RouterStateSnapshot,
-      ),
+      authGuard({} as ActivatedRouteSnapshot, { url } as RouterStateSnapshot),
     ) as Observable<boolean | UrlTree>;
   }
 
@@ -99,16 +96,16 @@ describe('authGuard', () => {
 
     const tree = result.mock.calls[0][0] as UrlTree;
 
-    expect(router.serializeUrl(tree))
-      .toBe('/login?returnUrl=%2Fproducts%2F123');
+    expect(router.serializeUrl(tree)).toBe(
+      '/login?returnUrl=%2Fproducts%2F123',
+    );
   });
 
   // TEST 3
   it('should wait during initialization', () => {
     const result = jest.fn();
 
-    const subscription =
-      executeGuard().subscribe(result);
+    const subscription = executeGuard().subscribe(result);
 
     flushSignals();
 
@@ -144,8 +141,7 @@ describe('authGuard', () => {
 
     const tree = result.mock.calls[0][0] as UrlTree;
 
-    expect(tree.queryParams['returnUrl'])
-      .toBe('/products/123');
+    expect(tree.queryParams['returnUrl']).toBe('/products/123');
   });
 
   // TEST 6
@@ -159,8 +155,9 @@ describe('authGuard', () => {
 
     const tree = result.mock.calls[0][0] as UrlTree;
 
-    expect(router.serializeUrl(tree))
-      .toBe('/login?returnUrl=%2Fproducts%2F123');
+    expect(router.serializeUrl(tree)).toBe(
+      '/login?returnUrl=%2Fproducts%2F123',
+    );
   });
 
   // TEST 7
@@ -198,8 +195,7 @@ describe('authGuard', () => {
 
     const tree = result.mock.calls[0][0] as UrlTree;
 
-    expect(router.serializeUrl(tree))
-      .toBe('/auth-error');
+    expect(router.serializeUrl(tree)).toBe('/auth-error');
   });
 
   // TEST 10
@@ -213,16 +209,14 @@ describe('authGuard', () => {
 
     const tree = result.mock.calls[0][0] as UrlTree;
 
-    expect(router.serializeUrl(tree))
-      .toBe('/auth-error');
+    expect(router.serializeUrl(tree)).toBe('/auth-error');
   });
 
   // TEST 11
   it('should preserve query parameters and fragments', () => {
     status.set('UNAUTHENTICATED');
 
-    const requestedUrl =
-      '/products/123?tab=inventory#details';
+    const requestedUrl = '/products/123?tab=inventory#details';
 
     const result = jest.fn();
 
@@ -231,8 +225,7 @@ describe('authGuard', () => {
 
     const tree = result.mock.calls[0][0] as UrlTree;
 
-    expect(tree.queryParams['returnUrl'])
-      .toBe(requestedUrl);
+    expect(tree.queryParams['returnUrl']).toBe(requestedUrl);
   });
 
   // TEST 12
@@ -263,19 +256,16 @@ describe('authGuard', () => {
     executeGuard().subscribe();
     flushSignals();
 
-    expect(mockAuthFacade.login)
-      .not.toHaveBeenCalled();
+    expect(mockAuthFacade.login).not.toHaveBeenCalled();
 
-    expect(mockAuthFacade.initialize)
-      .not.toHaveBeenCalled();
+    expect(mockAuthFacade.initialize).not.toHaveBeenCalled();
   });
 
   // TEST 14
   it('should cancel waiting when navigation is cancelled', () => {
     const result = jest.fn();
 
-    const subscription =
-      executeGuard().subscribe(result);
+    const subscription = executeGuard().subscribe(result);
 
     flushSignals();
 
@@ -294,7 +284,7 @@ describe('authGuard', () => {
     '/products/../login',
     '//example.test/products',
     '/auth-integration',
-  ])('omits an unsafe or ineligible return destination %s', destination => {
+  ])('omits an unsafe or ineligible return destination %s', (destination) => {
     status.set('UNAUTHENTICATED');
     const result = jest.fn();
 

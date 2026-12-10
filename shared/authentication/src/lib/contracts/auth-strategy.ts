@@ -1,24 +1,23 @@
-import { Observable } from "rxjs";
-import { AuthState } from "./auth-state";
-import { AuthProvider } from "./auth-user"
-import { AuthLifecycleEvent } from "./auth-lifecycle-event";
+import { Observable } from 'rxjs';
+import { AuthState } from './auth-state';
+import { AuthProvider } from './auth-user';
+import { AuthLifecycleEvent } from './auth-lifecycle-event';
 
 export interface AuthStrategy {
-    readonly provider: AuthProvider;
+  readonly provider: AuthProvider;
 
-    readonly lifecycleEvents$: Observable<AuthLifecycleEvent>;
+  readonly lifecycleEvents$: Observable<AuthLifecycleEvent>;
 
-    initialize(): Promise<AuthState>;
+  initialize(): Promise<AuthState>;
 
-    login(): Promise<void>;
+  login(): Promise<void>;
 
-    logout(): Promise<void>;
+  logout(): Promise<void>;
 
-    getAccessToken(): Promise<string | null>;
+  getAccessToken(): Promise<string | null>;
 
-    refreshAccessToken(): Promise<string | null>;
+  refreshAccessToken(): Promise<string | null>;
 
-    /** Reports validated callback evidence for the strategy's current session. */
-    hasValidatedCallback?(transactionState: string): boolean;
-
+  /** Reports validated callback evidence for the strategy's current session. */
+  hasValidatedCallback?(transactionState: string): boolean;
 }

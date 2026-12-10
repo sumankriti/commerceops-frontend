@@ -5,10 +5,7 @@ import { AuthFacade } from '../facade/auth.facade';
 
 import { AuthorizationService } from './authorization.service';
 
-import {
-  PERMISSIONS,
-  type Permission,
-} from './authorization.permissions';
+import { PERMISSIONS, type Permission } from './authorization.permissions';
 
 describe('AuthorizationService', () => {
   let service: AuthorizationService;
@@ -96,52 +93,34 @@ describe('AuthorizationService', () => {
   it('should grant an assigned permission', () => {
     isAuthenticated.set(true);
 
-    permissions.set([
-      PERMISSIONS.PRODUCT_VIEW,
-    ]);
+    permissions.set([PERMISSIONS.PRODUCT_VIEW]);
 
-    expect(
-      service.hasPermission(PERMISSIONS.PRODUCT_VIEW)
-    ).toBe(true);
+    expect(service.hasPermission(PERMISSIONS.PRODUCT_VIEW)).toBe(true);
   });
 
   // TEST 7
   it('should deny an unassigned permission', () => {
     isAuthenticated.set(true);
 
-    permissions.set([
-      PERMISSIONS.PRODUCT_VIEW,
-    ]);
+    permissions.set([PERMISSIONS.PRODUCT_VIEW]);
 
-    expect(
-      service.hasPermission(PERMISSIONS.PRODUCT_DELETE)
-    ).toBe(false);
+    expect(service.hasPermission(PERMISSIONS.PRODUCT_DELETE)).toBe(false);
   });
 
   // TEST 8
   it('should deny permissions for unauthenticated users', () => {
-    permissions.set([
-      PERMISSIONS.PRODUCT_DELETE,
-    ]);
+    permissions.set([PERMISSIONS.PRODUCT_DELETE]);
 
-    expect(
-      service.hasPermission(PERMISSIONS.PRODUCT_DELETE)
-    ).toBe(false);
+    expect(service.hasPermission(PERMISSIONS.PRODUCT_DELETE)).toBe(false);
   });
 
   // TEST 9
   it('should deny unknown application permissions', () => {
     isAuthenticated.set(true);
 
-    permissions.set([
-      'system:unknown',
-    ]);
+    permissions.set(['system:unknown']);
 
-    expect(
-      service.hasPermission(
-        'system:unknown' as Permission
-      )
-    ).toBe(false);
+    expect(service.hasPermission('system:unknown' as Permission)).toBe(false);
   });
 
   // TEST 10
@@ -149,9 +128,7 @@ describe('AuthorizationService', () => {
     isAuthenticated.set(true);
     permissions.set([]);
 
-    expect(
-      service.hasPermission(PERMISSIONS.DASHBOARD_VIEW)
-    ).toBe(false);
+    expect(service.hasPermission(PERMISSIONS.DASHBOARD_VIEW)).toBe(false);
   });
 
   // ==========================================
@@ -162,15 +139,13 @@ describe('AuthorizationService', () => {
   it('should grant access when at least one permission exists', () => {
     isAuthenticated.set(true);
 
-    permissions.set([
-      PERMISSIONS.PRODUCT_VIEW,
-    ]);
+    permissions.set([PERMISSIONS.PRODUCT_VIEW]);
 
     expect(
       service.hasAnyPermission([
         PERMISSIONS.PRODUCT_VIEW,
         PERMISSIONS.PRODUCT_DELETE,
-      ])
+      ]),
     ).toBe(true);
   });
 
@@ -178,15 +153,13 @@ describe('AuthorizationService', () => {
   it('should deny access when none of the permissions exist', () => {
     isAuthenticated.set(true);
 
-    permissions.set([
-      PERMISSIONS.PRODUCT_VIEW,
-    ]);
+    permissions.set([PERMISSIONS.PRODUCT_VIEW]);
 
     expect(
       service.hasAnyPermission([
         PERMISSIONS.PRODUCT_CREATE,
         PERMISSIONS.PRODUCT_DELETE,
-      ])
+      ]),
     ).toBe(false);
   });
 
@@ -194,22 +167,14 @@ describe('AuthorizationService', () => {
   it('should deny any-permission checks for an empty array', () => {
     isAuthenticated.set(true);
 
-    expect(
-      service.hasAnyPermission([])
-    ).toBe(false);
+    expect(service.hasAnyPermission([])).toBe(false);
   });
 
   // TEST 14
   it('should deny any-permission checks for unauthenticated users', () => {
-    permissions.set([
-      PERMISSIONS.PRODUCT_VIEW,
-    ]);
+    permissions.set([PERMISSIONS.PRODUCT_VIEW]);
 
-    expect(
-      service.hasAnyPermission([
-        PERMISSIONS.PRODUCT_VIEW,
-      ])
-    ).toBe(false);
+    expect(service.hasAnyPermission([PERMISSIONS.PRODUCT_VIEW])).toBe(false);
   });
 
   // ==========================================
@@ -220,16 +185,13 @@ describe('AuthorizationService', () => {
   it('should grant access when all permissions exist', () => {
     isAuthenticated.set(true);
 
-    permissions.set([
-      PERMISSIONS.PRODUCT_VIEW,
-      PERMISSIONS.PRODUCT_UPDATE,
-    ]);
+    permissions.set([PERMISSIONS.PRODUCT_VIEW, PERMISSIONS.PRODUCT_UPDATE]);
 
     expect(
       service.hasAllPermissions([
         PERMISSIONS.PRODUCT_VIEW,
         PERMISSIONS.PRODUCT_UPDATE,
-      ])
+      ]),
     ).toBe(true);
   });
 
@@ -237,15 +199,13 @@ describe('AuthorizationService', () => {
   it('should deny access when one required permission is missing', () => {
     isAuthenticated.set(true);
 
-    permissions.set([
-      PERMISSIONS.PRODUCT_VIEW,
-    ]);
+    permissions.set([PERMISSIONS.PRODUCT_VIEW]);
 
     expect(
       service.hasAllPermissions([
         PERMISSIONS.PRODUCT_VIEW,
         PERMISSIONS.PRODUCT_DELETE,
-      ])
+      ]),
     ).toBe(false);
   });
 
@@ -253,23 +213,18 @@ describe('AuthorizationService', () => {
   it('should deny all-permissions checks for an empty array', () => {
     isAuthenticated.set(true);
 
-    expect(
-      service.hasAllPermissions([])
-    ).toBe(false);
+    expect(service.hasAllPermissions([])).toBe(false);
   });
 
   // TEST 18
   it('should deny all-permissions checks for unauthenticated users', () => {
-    permissions.set([
-      PERMISSIONS.PRODUCT_VIEW,
-      PERMISSIONS.PRODUCT_UPDATE,
-    ]);
+    permissions.set([PERMISSIONS.PRODUCT_VIEW, PERMISSIONS.PRODUCT_UPDATE]);
 
     expect(
       service.hasAllPermissions([
         PERMISSIONS.PRODUCT_VIEW,
         PERMISSIONS.PRODUCT_UPDATE,
-      ])
+      ]),
     ).toBe(false);
   });
 
@@ -279,78 +234,52 @@ describe('AuthorizationService', () => {
 
   // TEST 19
   it('should grant permissions when authentication becomes active', () => {
-    permissions.set([
-      PERMISSIONS.PRODUCT_VIEW,
-    ]);
+    permissions.set([PERMISSIONS.PRODUCT_VIEW]);
 
-    expect(
-      service.hasPermission(PERMISSIONS.PRODUCT_VIEW)
-    ).toBe(false);
+    expect(service.hasPermission(PERMISSIONS.PRODUCT_VIEW)).toBe(false);
 
     isAuthenticated.set(true);
 
-    expect(
-      service.hasPermission(PERMISSIONS.PRODUCT_VIEW)
-    ).toBe(true);
+    expect(service.hasPermission(PERMISSIONS.PRODUCT_VIEW)).toBe(true);
   });
 
   // TEST 20
   it('should deny permissions immediately when authentication becomes inactive', () => {
     isAuthenticated.set(true);
 
-    permissions.set([
-      PERMISSIONS.PRODUCT_DELETE,
-    ]);
+    permissions.set([PERMISSIONS.PRODUCT_DELETE]);
 
-    expect(
-      service.hasPermission(PERMISSIONS.PRODUCT_DELETE)
-    ).toBe(true);
+    expect(service.hasPermission(PERMISSIONS.PRODUCT_DELETE)).toBe(true);
 
     isAuthenticated.set(false);
 
     // Deliberately retain stale permissions.
 
-    expect(
-      service.hasPermission(PERMISSIONS.PRODUCT_DELETE)
-    ).toBe(false);
+    expect(service.hasPermission(PERMISSIONS.PRODUCT_DELETE)).toBe(false);
   });
 
   // TEST 21
   it('should react to newly assigned permissions', () => {
     isAuthenticated.set(true);
 
-    expect(
-      service.hasPermission(PERMISSIONS.PRODUCT_CREATE)
-    ).toBe(false);
+    expect(service.hasPermission(PERMISSIONS.PRODUCT_CREATE)).toBe(false);
 
-    permissions.set([
-      PERMISSIONS.PRODUCT_CREATE,
-    ]);
+    permissions.set([PERMISSIONS.PRODUCT_CREATE]);
 
-    expect(
-      service.hasPermission(PERMISSIONS.PRODUCT_CREATE)
-    ).toBe(true);
+    expect(service.hasPermission(PERMISSIONS.PRODUCT_CREATE)).toBe(true);
   });
 
   // TEST 22
   it('should react to removed permissions', () => {
     isAuthenticated.set(true);
 
-    permissions.set([
-      PERMISSIONS.PRODUCT_DELETE,
-    ]);
+    permissions.set([PERMISSIONS.PRODUCT_DELETE]);
 
-    expect(
-      service.hasPermission(PERMISSIONS.PRODUCT_DELETE)
-    ).toBe(true);
+    expect(service.hasPermission(PERMISSIONS.PRODUCT_DELETE)).toBe(true);
 
-    permissions.set([
-      PERMISSIONS.PRODUCT_VIEW,
-    ]);
+    permissions.set([PERMISSIONS.PRODUCT_VIEW]);
 
-    expect(
-      service.hasPermission(PERMISSIONS.PRODUCT_DELETE)
-    ).toBe(false);
+    expect(service.hasPermission(PERMISSIONS.PRODUCT_DELETE)).toBe(false);
   });
 
   // TEST 23
@@ -380,34 +309,22 @@ describe('AuthorizationService', () => {
 
     expect(service.hasRole('ADMIN')).toBe(true);
 
-    expect(
-      service.hasPermission(PERMISSIONS.PRODUCT_DELETE)
-    ).toBe(false);
+    expect(service.hasPermission(PERMISSIONS.PRODUCT_DELETE)).toBe(false);
   });
 
   // TEST 25
   it('should handle duplicate roles and permissions', () => {
     isAuthenticated.set(true);
 
-    roles.set([
-      'VIEWER',
-      'VIEWER',
-    ]);
+    roles.set(['VIEWER', 'VIEWER']);
 
-    permissions.set([
-      PERMISSIONS.PRODUCT_VIEW,
-      PERMISSIONS.PRODUCT_VIEW,
-    ]);
+    permissions.set([PERMISSIONS.PRODUCT_VIEW, PERMISSIONS.PRODUCT_VIEW]);
 
     expect(service.hasRole('VIEWER')).toBe(true);
 
-    expect(
-      service.hasPermission(PERMISSIONS.PRODUCT_VIEW)
-    ).toBe(true);
+    expect(service.hasPermission(PERMISSIONS.PRODUCT_VIEW)).toBe(true);
 
-    expect(
-      service.hasPermission(PERMISSIONS.PRODUCT_DELETE)
-    ).toBe(false);
+    expect(service.hasPermission(PERMISSIONS.PRODUCT_DELETE)).toBe(false);
   });
 
   // TEST 26
@@ -420,38 +337,26 @@ describe('AuthorizationService', () => {
       'system:admin',
     ]);
 
-    expect(
-      service.hasPermission(PERMISSIONS.PRODUCT_VIEW)
-    ).toBe(true);
+    expect(service.hasPermission(PERMISSIONS.PRODUCT_VIEW)).toBe(true);
 
-    expect(
-      service.hasPermission(
-        'unknown:permission' as Permission
-      )
-    ).toBe(false);
+    expect(service.hasPermission('unknown:permission' as Permission)).toBe(
+      false,
+    );
 
-    expect(
-      service.hasPermission(
-        'system:admin' as Permission
-      )
-    ).toBe(false);
+    expect(service.hasPermission('system:admin' as Permission)).toBe(false);
   });
 
   // TEST 27
   it('should support reactive computed authorization consumers', () => {
     const canDeleteProduct = computed(() =>
-      service.hasPermission(
-        PERMISSIONS.PRODUCT_DELETE
-      )
+      service.hasPermission(PERMISSIONS.PRODUCT_DELETE),
     );
 
     expect(canDeleteProduct()).toBe(false);
 
     isAuthenticated.set(true);
 
-    permissions.set([
-      PERMISSIONS.PRODUCT_DELETE,
-    ]);
+    permissions.set([PERMISSIONS.PRODUCT_DELETE]);
 
     expect(canDeleteProduct()).toBe(true);
 
@@ -459,9 +364,7 @@ describe('AuthorizationService', () => {
 
     expect(canDeleteProduct()).toBe(false);
 
-    permissions.set([
-      PERMISSIONS.PRODUCT_DELETE,
-    ]);
+    permissions.set([PERMISSIONS.PRODUCT_DELETE]);
 
     expect(canDeleteProduct()).toBe(true);
 

@@ -8,15 +8,13 @@ export type AuthState =
       readonly status: 'AUTHENTICATED';
       readonly user: AuthUser;
     }
-  |
-  {
-    readonly status: 'LOGGING_OUT';
-  }
-  |
-  { readonly status: 'SESSION_EXPIRED' }
+  | {
+      readonly status: 'LOGGING_OUT';
+    }
+  | { readonly status: 'SESSION_EXPIRED' }
   | {
       readonly status: 'ERROR';
       readonly errorCode: string;
     };
 
-    export type AuthStatus = AuthState['status'];
+export type AuthStatus = AuthState['status'];

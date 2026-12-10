@@ -1,4 +1,3 @@
-
 import type { AuthState } from '../contracts/auth-state';
 import type { AuthUser } from '../contracts/auth-user';
 
@@ -108,9 +107,7 @@ describe('toImmutableAuthState', () => {
       throw new Error('Expected authenticated state');
     }
 
-    expect(result.user.permissions).toEqual([
-      'products:read',
-    ]);
+    expect(result.user.permissions).toEqual(['products:read']);
   });
 
   // TEST 11
@@ -119,9 +116,7 @@ describe('toImmutableAuthState', () => {
       status: 'UNAUTHENTICATED',
     });
 
-    expect(
-      Reflect.set(result, 'status', 'AUTHENTICATED'),
-    ).toBe(false);
+    expect(Reflect.set(result, 'status', 'AUTHENTICATED')).toBe(false);
 
     expect(result.status).toBe('UNAUTHENTICATED');
   });
@@ -133,9 +128,7 @@ describe('toImmutableAuthState', () => {
       errorCode: 'AUTH_INITIALIZATION_FAILED',
     });
 
-    expect(
-      Reflect.set(result, 'errorCode', 'MODIFIED_ERROR'),
-    ).toBe(false);
+    expect(Reflect.set(result, 'errorCode', 'MODIFIED_ERROR')).toBe(false);
 
     expect(result).toEqual({
       status: 'ERROR',

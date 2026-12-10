@@ -1,53 +1,30 @@
-
 <main class="auth-page">
-    <section
-      class="auth-card"
-      aria-labelledby="login-title"
+  <section class="auth-card" aria-labelledby="login-title">
+    <div class="brand-logo" aria-hidden="true">CO</div>
+
+    <h1 id="login-title">CommerceOps</h1>
+
+    <p class="subtitle">Welcome to your commerce workspace.</p>
+
+    <p class="description">Sign in using your organization account.</p>
+
+    @if (isAuthenticated()) {
+    <p role="status">You are already signed in.</p>
+    } @else {
+    <button
+      type="button"
+      class="primary-button"
+      [disabled]="loginDisabled()"
+      (click)="signIn()"
     >
-      <div class="brand-logo" aria-hidden="true">
-        CO
-      </div>
+      @if (loginInProgress()) { Redirecting... } @else { Sign in securely }
+    </button>
+    } @if (loginFailed()) {
+    <p class="error-message" role="alert">
+      Unable to initiate sign-in. Please try again.
+    </p>
+    }
 
-      <h1 id="login-title">
-        CommerceOps
-      </h1>
-
-      <p class="subtitle">
-        Welcome to your commerce workspace.
-      </p>
-
-      <p class="description">
-        Sign in using your organization account.
-      </p>
-
-      @if (isAuthenticated()) {
-        <p role="status">
-          You are already signed in.
-        </p>
-      } @else {
-        <button
-          type="button"
-          class="primary-button"
-          [disabled]="loginDisabled()"
-          (click)="signIn()"
-        >
-          @if (loginInProgress()) {
-            Redirecting...
-          } @else {
-            Sign in securely
-          }
-        </button>
-      }
-
-      @if (loginFailed()) {
-        <p class="error-message" role="alert">
-          Unable to initiate sign-in.
-          Please try again.
-        </p>
-      }
-
-      <p class="security-note">
-        Secured by Keycloak
-      </p>
-    </section>
-  </main>
+    <p class="security-note">Secured by Keycloak</p>
+  </section>
+</main>

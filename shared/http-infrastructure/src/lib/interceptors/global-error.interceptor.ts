@@ -1,44 +1,25 @@
-
 import { inject } from '@angular/core';
 
-import type {
-  HttpInterceptorFn,
-} from '@angular/common/http';
+import type { HttpInterceptorFn } from '@angular/common/http';
 
-import {
-  catchError,
-  defer,
-  throwError,
-} from 'rxjs';
+import { catchError, defer, throwError } from 'rxjs';
 
-import {
-  classifyHttpError,
-} from '../classifiers/http-error.classifier';
+import { classifyHttpError } from '../classifiers/http-error.classifier';
 
-import {
-  HttpErrorEventService,
-} from '../services/http-error-event.service';
+import { HttpErrorEventService } from '../services/http-error-event.service';
 
-import {
-  SKIP_GLOBAL_ERROR,
-} from '../tokens/skip-global-error.token';
+import { SKIP_GLOBAL_ERROR } from '../tokens/skip-global-error.token';
 
-export const globalErrorInterceptor:
-  HttpInterceptorFn = (request, next) => {
-
+export const globalErrorInterceptor: HttpInterceptorFn = (request, next) => {
   if (request.context.get(SKIP_GLOBAL_ERROR)) {
     return next(request);
   }
 
-  const errorEventService =
-    inject(HttpErrorEventService);
+  const errorEventService = inject(HttpErrorEventService);
 
   return defer(() => next(request)).pipe(
-
     catchError((error: unknown) => {
-
-      const applicationError =
-        classifyHttpError(error);
+      const applicationError = classifyHttpError(error);
 
       errorEventService.publish({
         error: applicationError,
@@ -47,7 +28,6 @@ export const globalErrorInterceptor:
       });
 
       return throwError(() => error);
-    })
-
+    }),
   );
 };

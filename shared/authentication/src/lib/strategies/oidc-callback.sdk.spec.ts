@@ -1,8 +1,15 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { AbstractLoggerService, AbstractSecurityStorage, OidcSecurityService } from 'angular-auth-oidc-client';
+import {
+  AbstractLoggerService,
+  AbstractSecurityStorage,
+  OidcSecurityService,
+} from 'angular-auth-oidc-client';
 import { generateKeyPairSync, sign, webcrypto } from 'node:crypto';
 import { filter, firstValueFrom, Subject } from 'rxjs';
 
@@ -42,10 +49,14 @@ describe('OIDC callback with the installed SDK', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        provideHttpClient(withInterceptors([(request, next) => {
-          requestUrls.next(request.url);
-          return next(request);
-        }])),
+        provideHttpClient(
+          withInterceptors([
+            (request, next) => {
+              requestUrls.next(request.url);
+              return next(request);
+            },
+          ]),
+        ),
         provideHttpClientTesting(),
         provideAuth(config),
         {
@@ -64,14 +75,21 @@ describe('OIDC callback with the installed SDK', () => {
     sdk = TestBed.inject(OidcSecurityService);
     const sdkConfig = await firstValueFrom(sdk.getConfiguration());
     const discovery = firstValueFrom(sdk.preloadAuthWellKnownDocument());
-    http.expectOne(`${config.authority}/.well-known/openid-configuration`).flush({ issuer: config.authority });
+    http
+      .expectOne(`${config.authority}/.well-known/openid-configuration`)
+      .flush({ issuer: config.authority });
     await discovery;
 
     // Simulate the PKCE verifier and nonce persisted by the SDK before redirecting to the IdP.
     const sdkConfigId = sdkConfig?.configId;
     if (!sdkConfigId) throw new Error('Missing OIDC SDK test configuration');
-    const stored: Record<string, unknown> = JSON.parse(storage.get(sdkConfigId) ?? '{}');
-    storage.set(sdkConfigId, JSON.stringify({ ...stored, codeVerifier, authNonce: nonce }));
+    const stored: Record<string, unknown> = JSON.parse(
+      storage.get(sdkConfigId) ?? '{}',
+    );
+    storage.set(
+      sdkConfigId,
+      JSON.stringify({ ...stored, codeVerifier, authNonce: nonce }),
+    );
     expect(await firstValueFrom(sdk.setState(state))).toBe(true);
   });
 
@@ -83,10 +101,20 @@ describe('OIDC callback with the installed SDK', () => {
 
   it('sends a matching callback to the SDK token endpoint with PKCE and rejects a failed exchange', async () => {
     const logger = TestBed.inject(AbstractLoggerService);
-    const logError = jest.spyOn(logger, 'logError').mockImplementation(() => undefined);
-    const logWarning = jest.spyOn(logger, 'logWarning').mockImplementation(() => undefined);
-    const logDebug = jest.spyOn(logger, 'logDebug').mockImplementation(() => undefined);
-    window.history.replaceState(null, '', `${config.redirectUrl}?code=${code}&state=${state}`);
+    const logError = jest
+      .spyOn(logger, 'logError')
+      .mockImplementation(() => undefined);
+    const logWarning = jest
+      .spyOn(logger, 'logWarning')
+      .mockImplementation(() => undefined);
+    const logDebug = jest
+      .spyOn(logger, 'logDebug')
+      .mockImplementation(() => undefined);
+    window.history.replaceState(
+      null,
+      '',
+      `${config.redirectUrl}?code=${code}&state=${state}`,
+    );
 
     const initialization = strategy.initialize();
     await Promise.resolve();
@@ -98,10 +126,13 @@ describe('OIDC callback with the installed SDK', () => {
     expect(body.get('code_verifier')).toBe(codeVerifier);
     expect(body.get('redirect_uri')).toBe(config.redirectUrl);
     expect(body.get('client_id')).toBe(config.clientId);
-    exchange.flush({
-      error: 'invalid_grant',
-      error_description: `Rejected ${code} for ${state}`,
-    }, { status: 400, statusText: 'Bad Request' });
+    exchange.flush(
+      {
+        error: 'invalid_grant',
+        error_description: `Rejected ${code} for ${state}`,
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
 
     await expect(initialization).resolves.toEqual({
       status: 'ERROR',
@@ -115,7 +146,11 @@ describe('OIDC callback with the installed SDK', () => {
 
   it('rejects a mismatched callback before the SDK sends a token request', async () => {
     const mismatchedState = 'b'.repeat(64);
-    window.history.replaceState(null, '', `${config.redirectUrl}?code=${code}&state=${mismatchedState}`);
+    window.history.replaceState(
+      null,
+      '',
+      `${config.redirectUrl}?code=${code}&state=${mismatchedState}`,
+    );
 
     await expect(strategy.initialize()).resolves.toEqual({
       status: 'ERROR',
@@ -126,8 +161,12 @@ describe('OIDC callback with the installed SDK', () => {
   });
 
   it('publishes callback evidence after the SDK validates the exchanged tokens', async () => {
-    jest.spyOn(window, 'crypto', 'get').mockReturnValue(webcrypto as unknown as Crypto);
-    const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+    jest
+      .spyOn(window, 'crypto', 'get')
+      .mockReturnValue(webcrypto as unknown as Crypto);
+    const { privateKey, publicKey } = generateKeyPairSync('rsa', {
+      modulusLength: 2048,
+    });
     const kid = 'callback-test-key';
     const now = Math.floor(Date.now() / 1000);
     const claims = {
@@ -138,15 +177,24 @@ describe('OIDC callback with the installed SDK', () => {
       exp: now + 600,
       nonce,
     };
-    const signingInput = [
-      { alg: 'RS256', kid },
-      claims,
-    ].map(part => Buffer.from(JSON.stringify(part)).toString('base64url')).join('.');
-    const signature = sign('sha256', Buffer.from(signingInput), privateKey).toString('base64url');
+    const signingInput = [{ alg: 'RS256', kid }, claims]
+      .map((part) => Buffer.from(JSON.stringify(part)).toString('base64url'))
+      .join('.');
+    const signature = sign(
+      'sha256',
+      Buffer.from(signingInput),
+      privateKey,
+    ).toString('base64url');
     const jwt = `${signingInput}.${signature}`;
-    window.history.replaceState(null, '', `${config.redirectUrl}?code=${code}&state=${state}`);
+    window.history.replaceState(
+      null,
+      '',
+      `${config.redirectUrl}?code=${code}&state=${state}`,
+    );
     const userInfoEndpoint = `${oidcEndpoint}/userinfo`;
-    const userInfoRequested = firstValueFrom(requestUrls.pipe(filter(url => url === userInfoEndpoint)));
+    const userInfoRequested = firstValueFrom(
+      requestUrls.pipe(filter((url) => url === userInfoEndpoint)),
+    );
 
     const initialization = strategy.initialize();
     await Promise.resolve();
@@ -161,14 +209,22 @@ describe('OIDC callback with the installed SDK', () => {
       keys: [{ ...publicKey.export({ format: 'jwk' }), kid, use: 'sig' }],
     });
     await Promise.race([userInfoRequested, initialization]);
-    http.expectOne({ method: 'GET', url: userInfoEndpoint }).flush({ sub: claims.sub });
+    http
+      .expectOne({ method: 'GET', url: userInfoEndpoint })
+      .flush({ sub: claims.sub });
 
-    await expect(initialization).resolves.toMatchObject({ status: 'AUTHENTICATED' });
-    expect((await firstValueFrom(sdk.getAuthenticationResult()))?.state === state).toBe(true);
+    await expect(initialization).resolves.toMatchObject({
+      status: 'AUTHENTICATED',
+    });
+    expect(
+      (await firstValueFrom(sdk.getAuthenticationResult()))?.state === state,
+    ).toBe(true);
     expect(strategy.hasValidatedCallback?.(state)).toBe(true);
 
     // The SDK cleaned the callback URL; the next check can only restore the cached session.
-    await expect(strategy.initialize()).resolves.toMatchObject({ status: 'AUTHENTICATED' });
+    await expect(strategy.initialize()).resolves.toMatchObject({
+      status: 'AUTHENTICATED',
+    });
     expect(strategy.hasValidatedCallback?.(state)).toBe(false);
   });
 });

@@ -11,13 +11,11 @@ interface PendingTokenRenewal {
   providedIn: 'root',
 })
 export class TokenRenewalCoordinator {
-
   private readonly authFacade = inject(AuthFacade);
 
   private pendingRenewal: PendingTokenRenewal | null = null;
 
   refreshAccessToken(): Promise<string | null> {
-
     const generation = this.authFacade.sessionGeneration;
 
     // 1. Reject unauthenticated requests
@@ -33,40 +31,32 @@ export class TokenRenewalCoordinator {
     // 3. Create a new deferred renewal operation
     const promise = Promise.resolve()
       .then(() => {
-
         if (!this.isCurrentSession(generation)) {
           return null;
         }
 
         return this.authFacade.refreshAccessToken();
-
       })
-      .then(token => {
-
+      .then((token) => {
         if (!this.isCurrentSession(generation)) {
           return null;
         }
 
         return token;
-
       })
       .catch((error: unknown) => {
-
         if (!this.isCurrentSession(generation)) {
           return null;
         }
 
         throw error;
-
       })
       .finally(() => {
-
         // 4. Release ownership only if this operation
         // still owns the pending renewal reference.
         if (this.pendingRenewal?.promise === promise) {
           this.pendingRenewal = null;
         }
-
       });
 
     // 5. Establish ownership before executing renewal
@@ -76,16 +66,12 @@ export class TokenRenewalCoordinator {
     };
 
     return promise;
-
   }
 
   private isCurrentSession(generation: number): boolean {
-
     return (
       this.authFacade.sessionGeneration === generation &&
       this.authFacade.isAuthenticated()
     );
-
   }
-
 }

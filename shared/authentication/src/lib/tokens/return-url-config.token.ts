@@ -5,14 +5,13 @@ export interface ReturnUrlConfig {
   readonly ttlMs: number;
 }
 
-export const RETURN_URL_CONFIG =
-  new InjectionToken<ReturnUrlConfig>(
-    'RETURN_URL_CONFIG',
-    {
-      providedIn: 'root',
-      factory: () => ({
-        allowedRoutes: [],
-        ttlMs: 10 * 60 * 1000,
-      }),
-    },
-  );
+export const RETURN_URL_CONFIG = new InjectionToken<ReturnUrlConfig>(
+  'RETURN_URL_CONFIG',
+  {
+    providedIn: 'root',
+    factory: () => ({
+      allowedRoutes: [],
+      ttlMs: 10 * 60 * 1000,
+    }),
+  },
+);

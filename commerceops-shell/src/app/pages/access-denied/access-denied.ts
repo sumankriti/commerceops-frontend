@@ -1,76 +1,67 @@
 import {
-    ChangeDetectionStrategy,
-    Component,
-    computed,
-    inject,
-    signal,
-  } from '@angular/core';
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 
-  import { Router, RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
-  import {
-    AuthFacade,
-    AuthorizationService,
-    PERMISSIONS,
-  } from '@org/authentication';
+import {
+  AuthFacade,
+  AuthorizationService,
+  PERMISSIONS,
+} from '@org/authentication';
 
-  @Component({
-    selector: 'co-access-denied',
-    imports: [RouterLink],
-    templateUrl: './access-denied.html',
-    styleUrl: './access-denied.scss',
-    changeDetection: ChangeDetectionStrategy.OnPush,
-  })
-  export class AccessDenied {
+@Component({
+  selector: 'co-access-denied',
+  imports: [RouterLink],
+  templateUrl: './access-denied.html',
+  styleUrl: './access-denied.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class AccessDenied {
+  private readonly authFacade = inject(AuthFacade);
 
-    private readonly authFacade = inject(AuthFacade);
+  private readonly authorizationService = inject(AuthorizationService);
 
-    private readonly authorizationService =
-      inject(AuthorizationService);
+  private readonly router = inject(Router);
 
-    private readonly router = inject(Router);
+  readonly signingOut = signal(false);
 
-    readonly signingOut = signal(false);
+  readonly logoutFailed = signal(false);
 
-    readonly logoutFailed = signal(false);
+  readonly canViewDashboard = computed(() =>
+    this.authorizationService.hasPermission(PERMISSIONS.DASHBOARD_VIEW),
+  );
 
-    readonly canViewDashboard = computed(() =>
-      this.authorizationService.hasPermission(
-        PERMISSIONS.DASHBOARD_VIEW
-      )
-    );
+  readonly canViewProducts = computed(() =>
+    this.authorizationService.hasPermission(PERMISSIONS.PRODUCT_VIEW),
+  );
 
-    readonly canViewProducts = computed(() =>
-      this.authorizationService.hasPermission(
-        PERMISSIONS.PRODUCT_VIEW
-      )
-    );
+  async signOut(): Promise<void> {
+    if (this.signingOut()) {
+      return;
+    }
 
-    async signOut(): Promise<void> {
+    this.signingOut.set(true);
+    this.logoutFailed.set(false);
 
-      if (this.signingOut()) {
-        return;
-      }
+    try {
+      await this.authFacade.logout();
 
-      this.signingOut.set(true);
-      this.logoutFailed.set(false);
-
-      try {
-        await this.authFacade.logout();
-
-        if (!this.authFacade.isAuthenticated()) {
-          await this.router.navigate(['/login'], {
-            replaceUrl: true,
-          });
-        } else {
-          this.logoutFailed.set(true);
-        }
-
-      } catch {
+      if (!this.authFacade.isAuthenticated()) {
+        await this.router.navigate(['/login'], {
+          replaceUrl: true,
+        });
+      } else {
         this.logoutFailed.set(true);
-
-      } finally {
-        this.signingOut.set(false);
       }
+    } catch {
+      this.logoutFailed.set(true);
+    } finally {
+      this.signingOut.set(false);
     }
   }
+}

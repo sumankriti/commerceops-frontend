@@ -12,6 +12,7 @@
     "jest.config.ts",
     "src/**/*.test.ts",
     "src/**/*.spec.ts",
-    "src/**/*.d.ts"
-, "src/lib/strategies/oidc-auth.strategy.spec.older.ts"  ]
+    "src/**/*.d.ts",
+    "src/lib/strategies/oidc-auth.strategy.spec.older.ts"
+  ]
 }

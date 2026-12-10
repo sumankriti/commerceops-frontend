@@ -1,10 +1,8 @@
-
 import { HttpErrorResponse } from '@angular/common/http';
 
 import { classifyHttpError } from './http-error.classifier';
 
 describe('classifyHttpError', () => {
-
   it.each([
     [0, 'NETWORK', true],
     [400, 'BAD_REQUEST', false],
@@ -27,7 +25,6 @@ describe('classifyHttpError', () => {
   ] as const)(
     'should classify HTTP %i as %s',
     (status, category, potentiallyTransient) => {
-
       const error = new HttpErrorResponse({
         status,
       });
@@ -36,10 +33,9 @@ describe('classifyHttpError', () => {
 
       expect(result.category).toBe(category);
       expect(result.status).toBe(status);
-      expect(result.potentiallyTransient)
-        .toBe(potentiallyTransient);
+      expect(result.potentiallyTransient).toBe(potentiallyTransient);
       expect(result.message.length).toBeGreaterThan(0);
-    }
+    },
   );
 
   it.each([
@@ -51,21 +47,16 @@ describe('classifyHttpError', () => {
     123,
     {},
     { status: 401 },
-  ])(
-    'should safely classify non-HTTP errors: %p',
-    (error) => {
-
-      expect(classifyHttpError(error)).toEqual({
-        category: 'UNKNOWN',
-        status: null,
-        message: 'An unexpected error occurred.',
-        potentiallyTransient: false,
-      });
-    }
-  );
+  ])('should safely classify non-HTTP errors: %p', (error) => {
+    expect(classifyHttpError(error)).toEqual({
+      category: 'UNKNOWN',
+      status: null,
+      message: 'An unexpected error occurred.',
+      potentiallyTransient: false,
+    });
+  });
 
   it('should not expose sensitive backend response data', () => {
-
     const error = new HttpErrorResponse({
       status: 500,
       error: {
@@ -78,40 +69,36 @@ describe('classifyHttpError', () => {
     const result = classifyHttpError(error);
     const serialized = JSON.stringify(result);
 
-    expect(serialized)
-      .not.toContain('sensitive-password');
+    expect(serialized).not.toContain('sensitive-password');
 
-    expect(serialized)
-      .not.toContain('Database connection failed');
+    expect(serialized).not.toContain('Database connection failed');
 
-    expect(serialized)
-      .not.toContain('Internal server stack trace');
+    expect(serialized).not.toContain('Internal server stack trace');
   });
 
   it('should not expose sensitive request URLs', () => {
-
     const error = new HttpErrorResponse({
       status: 400,
       url: 'https://api.example.com?token=secret-token',
     });
 
-    expect(JSON.stringify(classifyHttpError(error)))
-      .not.toContain('secret-token');
+    expect(JSON.stringify(classifyHttpError(error))).not.toContain(
+      'secret-token',
+    );
   });
 
   it('should not expose sensitive status text', () => {
-
     const error = new HttpErrorResponse({
       status: 500,
       statusText: 'Internal infrastructure details',
     });
 
-    expect(JSON.stringify(classifyHttpError(error)))
-      .not.toContain('Internal infrastructure details');
+    expect(JSON.stringify(classifyHttpError(error))).not.toContain(
+      'Internal infrastructure details',
+    );
   });
 
   it('should return independent error objects', () => {
-
     const error = new HttpErrorResponse({
       status: 401,
     });
@@ -124,7 +111,6 @@ describe('classifyHttpError', () => {
   });
 
   it('should classify the same error consistently', () => {
-
     const error = new HttpErrorResponse({
       status: 503,
     });
@@ -132,13 +118,11 @@ describe('classifyHttpError', () => {
     const expected = classifyHttpError(error);
 
     for (let index = 0; index < 100; index++) {
-      expect(classifyHttpError(error))
-        .toEqual(expected);
+      expect(classifyHttpError(error)).toEqual(expected);
     }
   });
 
   it('should preserve the original HTTP error', () => {
-
     const error = new HttpErrorResponse({
       status: 403,
       error: {
@@ -154,5 +138,4 @@ describe('classifyHttpError', () => {
       message: 'Original backend response',
     });
   });
-
 });

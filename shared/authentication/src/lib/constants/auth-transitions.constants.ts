@@ -1,4 +1,3 @@
-
 import type { AuthStatus } from '../contracts/auth-state';
 
 export const AUTH_STATE_TRANSITIONS = Object.freeze({
@@ -30,9 +29,7 @@ export const AUTH_STATE_TRANSITIONS = Object.freeze({
     'SESSION_EXPIRED',
   ] as const),
 
-  LOGGING_OUT: Object.freeze([
-    'UNAUTHENTICATED',
-  ] as const),
+  LOGGING_OUT: Object.freeze(['UNAUTHENTICATED'] as const),
 
   SESSION_EXPIRED: Object.freeze([
     'INITIALIZING',
@@ -45,6 +42,4 @@ export const AUTH_STATE_TRANSITIONS = Object.freeze({
     'AUTHENTICATING',
     'LOGGING_OUT',
   ] as const),
-} satisfies Readonly<
-  Record<AuthStatus, readonly AuthStatus[]>
->);
+} satisfies Readonly<Record<AuthStatus, readonly AuthStatus[]>>);

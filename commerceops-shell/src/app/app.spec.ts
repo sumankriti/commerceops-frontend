@@ -18,21 +18,21 @@ describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([]),{
-        provide: AuthFacade,
-        useValue: mockAuthFacade,
-      },
-      {
-        provide: AuthNavigationCoordinator,
-        useValue: {
-          initialize: jest.fn().mockResolvedValue(undefined),
-
-          navigateAfterBootstrap: jest.fn()
-            .mockResolvedValue(undefined),
+      providers: [
+        provideRouter([]),
+        {
+          provide: AuthFacade,
+          useValue: mockAuthFacade,
         },
-      },
-    ],
+        {
+          provide: AuthNavigationCoordinator,
+          useValue: {
+            initialize: jest.fn().mockResolvedValue(undefined),
 
+            navigateAfterBootstrap: jest.fn().mockResolvedValue(undefined),
+          },
+        },
+      ],
     }).compileComponents();
   });
 

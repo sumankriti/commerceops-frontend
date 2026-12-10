@@ -1,35 +1,22 @@
-
 import { TestBed } from '@angular/core/testing';
 
-import {
-  ErrorNotificationService,
-} from './error-notification.service';
+import { ErrorNotificationService } from './error-notification.service';
 
-import {
-  HttpErrorEventService,
-} from './http-error-event.service';
+import { HttpErrorEventService } from './http-error-event.service';
 
-import {
-  ERROR_NOTIFICATION_CONFIG,
-} from '../tokens/error-notification-config.token';
+import { ERROR_NOTIFICATION_CONFIG } from '../tokens/error-notification-config.token';
 
-import type {
-  HttpErrorEvent,
-} from '../contracts/http-error-event';
+import type { HttpErrorEvent } from '../contracts/http-error-event';
 
-import type {
-  ApplicationErrorCategory,
-} from '../contracts/application-error';
+import type { ApplicationErrorCategory } from '../contracts/application-error';
 
 describe('ErrorNotificationService', () => {
-
   let service: ErrorNotificationService;
   let eventService: HttpErrorEventService;
   let now: number;
 
   function createEvent(
-    category: ApplicationErrorCategory =
-      'SERVER_ERROR'
+    category: ApplicationErrorCategory = 'SERVER_ERROR',
   ): HttpErrorEvent {
     return {
       method: 'GET',
@@ -55,18 +42,15 @@ describe('ErrorNotificationService', () => {
       ],
     });
 
-    eventService =
-      TestBed.inject(HttpErrorEventService);
+    eventService = TestBed.inject(HttpErrorEventService);
 
-    service =
-      TestBed.inject(ErrorNotificationService);
+    service = TestBed.inject(ErrorNotificationService);
   }
 
   beforeEach(() => {
     now = 10000;
 
-    jest.spyOn(Date, 'now')
-      .mockImplementation(() => now);
+    jest.spyOn(Date, 'now').mockImplementation(() => now);
   });
 
   afterEach(() => {
@@ -150,9 +134,7 @@ describe('ErrorNotificationService', () => {
 
     eventService.publish(createEvent('NETWORK'));
 
-    eventService.publish(
-      createEvent('SERVER_ERROR')
-    );
+    eventService.publish(createEvent('SERVER_ERROR'));
 
     expect(listener).toHaveBeenCalledTimes(2);
   });
@@ -164,17 +146,11 @@ describe('ErrorNotificationService', () => {
 
     service.notifications$.subscribe(listener);
 
-    eventService.publish(
-      createEvent('UNAUTHENTICATED')
-    );
+    eventService.publish(createEvent('UNAUTHENTICATED'));
 
-    eventService.publish(
-      createEvent('VALIDATION')
-    );
+    eventService.publish(createEvent('VALIDATION'));
 
-    eventService.publish(
-      createEvent('CONFLICT')
-    );
+    eventService.publish(createEvent('CONFLICT'));
 
     expect(listener).not.toHaveBeenCalled();
   });
@@ -187,18 +163,15 @@ describe('ErrorNotificationService', () => {
 
     eventService.errors$.subscribe(rawListener);
 
-    service.notifications$
-      .subscribe(notificationListener);
+    service.notifications$.subscribe(notificationListener);
 
     for (let index = 0; index < 100; index++) {
       eventService.publish(createEvent());
     }
 
-    expect(rawListener)
-      .toHaveBeenCalledTimes(100);
+    expect(rawListener).toHaveBeenCalledTimes(100);
 
-    expect(notificationListener)
-      .toHaveBeenCalledTimes(1);
+    expect(notificationListener).toHaveBeenCalledTimes(1);
   });
 
   it('9: should support custom window', () => {
@@ -230,14 +203,9 @@ describe('ErrorNotificationService', () => {
     expect(listener).toHaveBeenCalledTimes(2);
   });
 
-  it.each([
-    -1,
-    NaN,
-    Infinity,
-  ])(
+  it.each([-1, NaN, Infinity])(
     'should use default window for invalid config %p',
-    windowMs => {
-
+    (windowMs) => {
       configure(windowMs);
 
       const listener = jest.fn();
@@ -257,7 +225,7 @@ describe('ErrorNotificationService', () => {
       eventService.publish(createEvent());
 
       expect(listener).toHaveBeenCalledTimes(2);
-    }
+    },
   );
 
   it('14: should not replay previous notifications', () => {
@@ -313,8 +281,7 @@ describe('ErrorNotificationService', () => {
 
     const listener = jest.fn();
 
-    const subscription =
-      service.notifications$.subscribe(listener);
+    const subscription = service.notifications$.subscribe(listener);
 
     subscription.unsubscribe();
 
@@ -359,5 +326,4 @@ describe('ErrorNotificationService', () => {
     expect(listener).not.toHaveBeenCalled();
     expect(complete).toHaveBeenCalledTimes(1);
   });
-
 });

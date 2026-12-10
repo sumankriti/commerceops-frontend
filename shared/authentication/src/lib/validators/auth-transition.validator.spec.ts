@@ -1,4 +1,3 @@
-
 import type { AuthStatus } from '../contracts/auth-state';
 
 import { canTransition } from './auth-transition.validator';
@@ -17,44 +16,22 @@ describe('canTransition', () => {
   // Independent expected business policy.
   // Column order must match the statuses array.
   const expectedTransitions = {
-    INITIALIZING: [
-      false, true, false, true, true, false, true,
-    ],
+    INITIALIZING: [false, true, false, true, true, false, true],
 
-    UNAUTHENTICATED: [
-      true, false, true, false, true, false, false,
-    ],
+    UNAUTHENTICATED: [true, false, true, false, true, false, false],
 
-    AUTHENTICATING: [
-      true, true, false, true, true, false, true,
-    ],
+    AUTHENTICATING: [true, true, false, true, true, false, true],
 
-    AUTHENTICATED: [
-      true, false, true, false, true, true, false,
-    ],
+    AUTHENTICATED: [true, false, true, false, true, true, false],
 
-    LOGGING_OUT: [
-      false, true, false, false, false, false, false,
-    ],
+    LOGGING_OUT: [false, true, false, false, false, false, false],
 
-    SESSION_EXPIRED: [
-      true, false, true, false, true, false, false,
-    ],
+    SESSION_EXPIRED: [true, false, true, false, true, false, false],
 
-    ERROR: [
-      true, false, true, false, true, false, false,
-    ],
+    ERROR: [true, false, true, false, true, false, false],
   } as const satisfies Record<
     AuthStatus,
-    readonly [
-      boolean,
-      boolean,
-      boolean,
-      boolean,
-      boolean,
-      boolean,
-      boolean,
-    ]
+    readonly [boolean, boolean, boolean, boolean, boolean, boolean, boolean]
   >;
 
   const testCases = statuses.flatMap((current) =>

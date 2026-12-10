@@ -5,8 +5,7 @@ export function createAuthTransactionState(): string {
 
   globalThis.crypto.getRandomValues(bytes);
 
-  return Array.from(
-    bytes,
-    byte => byte.toString(16).padStart(2, '0'),
-  ).join('');
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join(
+    '',
+  );
 }

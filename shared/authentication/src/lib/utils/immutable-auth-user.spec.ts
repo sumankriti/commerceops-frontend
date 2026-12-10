@@ -1,4 +1,3 @@
-
 import type { AuthUser } from '../contracts/auth-user';
 import { toImmutableAuthUser } from './immutable-auth-user';
 
@@ -69,10 +68,7 @@ describe('toImmutableAuthUser', () => {
 
     expect(result.permissions).toEqual(['products:read']);
 
-    expect(permissions).toEqual([
-      'products:read',
-      'products:delete',
-    ]);
+    expect(permissions).toEqual(['products:read', 'products:delete']);
   });
 
   // TEST 7
@@ -97,11 +93,7 @@ describe('toImmutableAuthUser', () => {
   it('should reject runtime mutation of user properties', () => {
     const result = toImmutableAuthUser(user);
 
-    const mutated = Reflect.set(
-      result,
-      'username',
-      'admin',
-    );
+    const mutated = Reflect.set(result, 'username', 'admin');
 
     expect(mutated).toBe(false);
     expect(result.username).toBe('commerce-viewer');
@@ -111,11 +103,7 @@ describe('toImmutableAuthUser', () => {
   it('should reject runtime mutation of roles', () => {
     const result = toImmutableAuthUser(user);
 
-    const mutated = Reflect.set(
-      result.roles,
-      0,
-      'ADMIN',
-    );
+    const mutated = Reflect.set(result.roles, 0, 'ADMIN');
 
     expect(mutated).toBe(false);
     expect(result.roles).toEqual(['VIEWER']);
@@ -125,17 +113,11 @@ describe('toImmutableAuthUser', () => {
   it('should reject runtime mutation of permissions', () => {
     const result = toImmutableAuthUser(user);
 
-    const mutated = Reflect.set(
-      result.permissions,
-      0,
-      'products:delete',
-    );
+    const mutated = Reflect.set(result.permissions, 0, 'products:delete');
 
     expect(mutated).toBe(false);
 
-    expect(result.permissions).toEqual([
-      'products:read',
-    ]);
+    expect(result.permissions).toEqual(['products:read']);
   });
 
   // TEST 12

@@ -5,13 +5,8 @@ import {
   inject,
 } from '@angular/core';
 
-import {
-  provideHttpClient,
-  withInterceptors,
-} from '@angular/common/http';
-import {
-  AuthNavigationCoordinator,
-} from './core/auth/auth-navigation-coordinator/auth-navigation-coordinator';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { AuthNavigationCoordinator } from './core/auth/auth-navigation-coordinator/auth-navigation-coordinator';
 import { provideRouter } from '@angular/router';
 
 import { appRoutes } from './app.routes';
@@ -20,8 +15,8 @@ import {
   provideAuth,
   authInterceptor,
   TRUSTED_APIS,
-   OidcAuthConfig,
-   TrustedApi,
+  OidcAuthConfig,
+  TrustedApi,
   authRecoveryInterceptor,
   tokenRenewalFailureInterceptor,
   ReturnUrlConfig,
@@ -29,12 +24,8 @@ import {
 } from '@org/authentication';
 import { globalErrorInterceptor } from '@org/http-infrastructure';
 
-
 const returnUrlConfig: ReturnUrlConfig = {
-  allowedRoutes: Object.freeze([
-    '/dashboard',
-    '/products',
-  ]),
+  allowedRoutes: Object.freeze(['/dashboard', '/products']),
   ttlMs: 10 * 60 * 1000,
 };
 // Local Keycloak configuration
@@ -62,15 +53,14 @@ export const appConfig: ApplicationConfig = {
 
     provideRouter(appRoutes),
 
-
     // Register the HTTP pipeline
     provideHttpClient(
       withInterceptors([
         globalErrorInterceptor,
         tokenRenewalFailureInterceptor,
         authInterceptor,
-        authRecoveryInterceptor
-      ])
+        authRecoveryInterceptor,
+      ]),
     ),
 
     // Configure trusted business API destinations
@@ -88,9 +78,7 @@ export const appConfig: ApplicationConfig = {
 
     // Initialize authentication during bootstrap
     provideAppInitializer(() => {
-      const coordinator = inject(
-        AuthNavigationCoordinator,
-      );
+      const coordinator = inject(AuthNavigationCoordinator);
 
       return coordinator.initialize();
     }),

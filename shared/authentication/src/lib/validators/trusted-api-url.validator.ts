@@ -4,16 +4,11 @@ export function isTrustedApiUrl(
   requestUrl: string,
   trustedApis: readonly TrustedApi[],
 ): boolean {
-
   try {
-
     const url = new URL(requestUrl);
 
     // Reject unsupported protocols.
-    if (
-      url.protocol !== 'https:' &&
-      url.protocol !== 'http:'
-    ) {
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') {
       return false;
     }
 
@@ -22,8 +17,7 @@ export function isTrustedApiUrl(
       return false;
     }
 
-    return trustedApis.some(api => {
-
+    return trustedApis.some((api) => {
       // Exact protocol, hostname and port matching.
       if (url.origin !== api.origin) {
         return false;
@@ -46,18 +40,10 @@ export function isTrustedApiUrl(
       }
 
       // Allow the configured path and its descendants.
-      return (
-        url.pathname === prefix ||
-        url.pathname.startsWith(`${prefix}/`)
-      );
-
+      return url.pathname === prefix || url.pathname.startsWith(`${prefix}/`);
     });
-
   } catch {
-
     // Invalid or unsupported URL.
     return false;
-
   }
-
 }

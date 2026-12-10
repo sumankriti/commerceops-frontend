@@ -1,4 +1,3 @@
-
 import { TestBed } from '@angular/core/testing';
 
 import {
@@ -9,34 +8,22 @@ import {
   withInterceptors,
 } from '@angular/common/http';
 
-import type {
-  HttpInterceptorFn,
-} from '@angular/common/http';
+import type { HttpInterceptorFn } from '@angular/common/http';
 
 import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 
-import {
-  catchError,
-  throwError,
-} from 'rxjs';
+import { catchError, throwError } from 'rxjs';
 
-import {
-  globalErrorInterceptor,
-} from './global-error.interceptor';
+import { globalErrorInterceptor } from './global-error.interceptor';
 
-import {
-  HttpErrorEventService,
-} from '../services/http-error-event.service';
+import { HttpErrorEventService } from '../services/http-error-event.service';
 
-import {
-  SKIP_GLOBAL_ERROR,
-} from '../tokens/skip-global-error.token';
+import { SKIP_GLOBAL_ERROR } from '../tokens/skip-global-error.token';
 
 describe('globalErrorInterceptor', () => {
-
   const URL = 'https://api.commerceops.com/api/products';
 
   let http: HttpClient;
@@ -44,17 +31,11 @@ describe('globalErrorInterceptor', () => {
   let eventService: HttpErrorEventService;
   let publishSpy: jest.SpyInstance;
 
-  function configure(
-    downstream: HttpInterceptorFn[] = []
-  ): void {
-
+  function configure(downstream: HttpInterceptorFn[] = []): void {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(
-          withInterceptors([
-            globalErrorInterceptor,
-            ...downstream,
-          ])
+          withInterceptors([globalErrorInterceptor, ...downstream]),
         ),
         provideHttpClientTesting(),
       ],
@@ -62,14 +43,11 @@ describe('globalErrorInterceptor', () => {
 
     http = TestBed.inject(HttpClient);
 
-    testing =
-      TestBed.inject(HttpTestingController);
+    testing = TestBed.inject(HttpTestingController);
 
-    eventService =
-      TestBed.inject(HttpErrorEventService);
+    eventService = TestBed.inject(HttpErrorEventService);
 
-    publishSpy =
-      jest.spyOn(eventService, 'publish');
+    publishSpy = jest.spyOn(eventService, 'publish');
   }
 
   afterEach(() => {
@@ -106,42 +84,36 @@ describe('globalErrorInterceptor', () => {
     [429, 'RATE_LIMITED'],
     [500, 'SERVER_ERROR'],
     [503, 'SERVICE_UNAVAILABLE'],
-  ] as const)(
-    'should publish HTTP %i as %s',
-    (status, category) => {
-      configure();
+  ] as const)('should publish HTTP %i as %s', (status, category) => {
+    configure();
 
-      const errorListener = jest.fn();
+    const errorListener = jest.fn();
 
-      http.get(URL).subscribe({
-        error: errorListener,
-      });
+    http.get(URL).subscribe({
+      error: errorListener,
+    });
 
-      testing.expectOne(URL).flush(
-        { message: 'Backend error' },
-        {
-          status,
-          statusText: 'Request failed',
-        }
-      );
+    testing.expectOne(URL).flush(
+      { message: 'Backend error' },
+      {
+        status,
+        statusText: 'Request failed',
+      },
+    );
 
-      expect(publishSpy).toHaveBeenCalledTimes(1);
+    expect(publishSpy).toHaveBeenCalledTimes(1);
 
-      expect(publishSpy).toHaveBeenCalledWith({
-        error: expect.objectContaining({
-          category,
-          status,
-        }),
-        method: 'GET',
-        timestamp: expect.any(Number),
-      });
+    expect(publishSpy).toHaveBeenCalledWith({
+      error: expect.objectContaining({
+        category,
+        status,
+      }),
+      method: 'GET',
+      timestamp: expect.any(Number),
+    });
 
-      expect(errorListener)
-        .toHaveBeenCalledWith(
-          expect.any(HttpErrorResponse)
-        );
-    }
-  );
+    expect(errorListener).toHaveBeenCalledWith(expect.any(HttpErrorResponse));
+  });
 
   it('12: should handle network failures', () => {
     configure();
@@ -150,9 +122,7 @@ describe('globalErrorInterceptor', () => {
       error: jest.fn(),
     });
 
-    testing.expectOne(URL).error(
-      new ProgressEvent('error')
-    );
+    testing.expectOne(URL).error(new ProgressEvent('error'));
 
     expect(publishSpy).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -160,20 +130,17 @@ describe('globalErrorInterceptor', () => {
           category: 'NETWORK',
           status: 0,
         }),
-      })
+      }),
     );
   });
 
   it('13: should preserve original error identity', () => {
+    const originalError = new HttpErrorResponse({
+      status: 403,
+    });
 
-    const originalError =
-      new HttpErrorResponse({
-        status: 403,
-      });
-
-    const failingInterceptor:
-      HttpInterceptorFn = () =>
-        throwError(() => originalError);
+    const failingInterceptor: HttpInterceptorFn = () =>
+      throwError(() => originalError);
 
     configure([failingInterceptor]);
 
@@ -183,23 +150,18 @@ describe('globalErrorInterceptor', () => {
       error: listener,
     });
 
-    expect(listener)
-      .toHaveBeenCalledWith(originalError);
+    expect(listener).toHaveBeenCalledWith(originalError);
 
-    expect(listener.mock.calls[0][0])
-      .toBe(originalError);
+    expect(listener.mock.calls[0][0]).toBe(originalError);
 
     testing.expectNone(URL);
   });
 
   it('14: should classify non-HTTP exceptions', () => {
+    const originalError = new Error('Unexpected internal error');
 
-    const originalError =
-      new Error('Unexpected internal error');
-
-    const failingInterceptor:
-      HttpInterceptorFn = () =>
-        throwError(() => originalError);
+    const failingInterceptor: HttpInterceptorFn = () =>
+      throwError(() => originalError);
 
     configure([failingInterceptor]);
 
@@ -215,22 +177,18 @@ describe('globalErrorInterceptor', () => {
           category: 'UNKNOWN',
           status: null,
         }),
-      })
+      }),
     );
 
-    expect(listener)
-      .toHaveBeenCalledWith(originalError);
+    expect(listener).toHaveBeenCalledWith(originalError);
   });
 
   it('15: should handle synchronous downstream errors', () => {
+    const originalError = new Error('Synchronous failure');
 
-    const originalError =
-      new Error('Synchronous failure');
-
-    const failingInterceptor:
-      HttpInterceptorFn = () => {
-        throw originalError;
-      };
+    const failingInterceptor: HttpInterceptorFn = () => {
+      throw originalError;
+    };
 
     configure([failingInterceptor]);
 
@@ -242,8 +200,7 @@ describe('globalErrorInterceptor', () => {
 
     expect(publishSpy).toHaveBeenCalledTimes(1);
 
-    expect(listener)
-      .toHaveBeenCalledWith(originalError);
+    expect(listener).toHaveBeenCalledWith(originalError);
   });
 
   it('16: should respect SKIP_GLOBAL_ERROR', () => {
@@ -251,14 +208,13 @@ describe('globalErrorInterceptor', () => {
 
     const listener = jest.fn();
 
-    http.get(URL, {
-      context: new HttpContext().set(
-        SKIP_GLOBAL_ERROR,
-        true
-      ),
-    }).subscribe({
-      error: listener,
-    });
+    http
+      .get(URL, {
+        context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
+      })
+      .subscribe({
+        error: listener,
+      });
 
     testing.expectOne(URL).flush(null, {
       status: 409,
@@ -272,11 +228,13 @@ describe('globalErrorInterceptor', () => {
   it('17: should preserve request method', () => {
     configure();
 
-    http.post(URL, {
-      name: 'Product',
-    }).subscribe({
-      error: jest.fn(),
-    });
+    http
+      .post(URL, {
+        name: 'Product',
+      })
+      .subscribe({
+        error: jest.fn(),
+      });
 
     const request = testing.expectOne(URL);
 
@@ -290,34 +248,36 @@ describe('globalErrorInterceptor', () => {
     expect(publishSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         method: 'POST',
-      })
+      }),
     );
   });
 
   it('18: should not publish sensitive request data', () => {
     configure();
 
-    const sensitiveUrl =
-      `${URL}?token=secret-query`;
+    const sensitiveUrl = `${URL}?token=secret-query`;
 
-    http.get(sensitiveUrl, {
-      headers: {
-        Authorization: 'Bearer secret-token',
+    http
+      .get(sensitiveUrl, {
+        headers: {
+          Authorization: 'Bearer secret-token',
+        },
+      })
+      .subscribe({
+        error: jest.fn(),
+      });
+
+    testing.expectOne(sensitiveUrl).flush(
+      {
+        password: 'secret-password',
       },
-    }).subscribe({
-      error: jest.fn(),
-    });
-
-    testing.expectOne(sensitiveUrl).flush({
-      password: 'secret-password',
-    }, {
-      status: 500,
-      statusText: 'Internal error',
-    });
-
-    const published = JSON.stringify(
-      publishSpy.mock.calls[0][0]
+      {
+        status: 500,
+        statusText: 'Internal error',
+      },
     );
+
+    const published = JSON.stringify(publishSpy.mock.calls[0][0]);
 
     expect(published).not.toContain('secret-query');
     expect(published).not.toContain('secret-token');
@@ -325,18 +285,16 @@ describe('globalErrorInterceptor', () => {
   });
 
   it('19: should publish nothing for recovered 401', () => {
+    const recoveryInterceptor: HttpInterceptorFn = (request, next) =>
+      next(request).pipe(
+        catchError((error) => {
+          if (error.status === 401) {
+            return next(request);
+          }
 
-    const recoveryInterceptor:
-      HttpInterceptorFn = (request, next) =>
-        next(request).pipe(
-          catchError(error => {
-            if (error.status === 401) {
-              return next(request);
-            }
-
-            return throwError(() => error);
-          })
-        );
+          return throwError(() => error);
+        }),
+      );
 
     configure([recoveryInterceptor]);
 
@@ -361,18 +319,16 @@ describe('globalErrorInterceptor', () => {
   });
 
   it('20: should publish only the final recovery error', () => {
+    const recoveryInterceptor: HttpInterceptorFn = (request, next) =>
+      next(request).pipe(
+        catchError((error) => {
+          if (error.status === 401) {
+            return next(request);
+          }
 
-    const recoveryInterceptor:
-      HttpInterceptorFn = (request, next) =>
-        next(request).pipe(
-          catchError(error => {
-            if (error.status === 401) {
-              return next(request);
-            }
-
-            return throwError(() => error);
-          })
-        );
+          return throwError(() => error);
+        }),
+      );
 
     configure([recoveryInterceptor]);
 
@@ -400,15 +356,14 @@ describe('globalErrorInterceptor', () => {
           status: 503,
           category: 'SERVICE_UNAVAILABLE',
         }),
-      })
+      }),
     );
   });
 
   it('21: should publish nothing for cancelled requests', () => {
     configure();
 
-    const subscription =
-      http.get(URL).subscribe();
+    const subscription = http.get(URL).subscribe();
 
     const request = testing.expectOne(URL);
 
@@ -427,13 +382,11 @@ describe('globalErrorInterceptor', () => {
       });
     }
 
-    const requests = testing.match(
-      request => request.url.startsWith(URL)
-    );
+    const requests = testing.match((request) => request.url.startsWith(URL));
 
     expect(requests).toHaveLength(100);
 
-    requests.forEach(request => {
+    requests.forEach((request) => {
       request.flush(null, {
         status: 503,
         statusText: 'Service unavailable',
@@ -442,5 +395,4 @@ describe('globalErrorInterceptor', () => {
 
     expect(publishSpy).toHaveBeenCalledTimes(100);
   });
-
 });

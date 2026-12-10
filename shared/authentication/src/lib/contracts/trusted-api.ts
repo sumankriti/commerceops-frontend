@@ -1,4 +1,4 @@
 export interface TrustedApi {
-    readonly origin: string;
-    readonly pathPrefix: string;
+  readonly origin: string;
+  readonly pathPrefix: string;
 }

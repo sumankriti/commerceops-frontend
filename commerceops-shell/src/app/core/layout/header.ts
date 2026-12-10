@@ -25,8 +25,7 @@ export class Header {
   readonly menuToggle = output<void>();
   readonly isMenuOpen = input(false);
 
-  readonly menuButton =
-    viewChild<ElementRef<HTMLButtonElement>>('menuButton');
+  readonly menuButton = viewChild<ElementRef<HTMLButtonElement>>('menuButton');
 
   readonly themeService = inject(ThemeService);
 
@@ -43,16 +42,13 @@ export class Header {
   // ADD THIS — Local presentation error
   private readonly _authActionError = signal<string | null>(null);
 
-  readonly authActionError =
-    this._authActionError.asReadonly();
+  readonly authActionError = this._authActionError.asReadonly();
 
   // ADD THIS — Derived display name
   readonly userDisplayName = computed(() => {
     const user = this.currentUser();
 
-    return user?.displayName?.trim()
-      || user?.username
-      || '';
+    return user?.displayName?.trim() || user?.username || '';
   });
 
   // ADD THIS — Derived avatar initials
@@ -80,9 +76,7 @@ export class Header {
   readonly userRoleLabel = computed(() => {
     const roles = this.roles();
 
-    return roles.length > 0
-      ? roles.join(', ')
-      : 'No assigned roles';
+    return roles.length > 0 ? roles.join(', ') : 'No assigned roles';
   });
 
   // ADD THIS — Login command
@@ -96,9 +90,7 @@ export class Header {
     try {
       await this.authFacade.login();
     } catch {
-      this._authActionError.set(
-        'Unable to sign in. Please try again.'
-      );
+      this._authActionError.set('Unable to sign in. Please try again.');
     }
   }
 
@@ -114,7 +106,7 @@ export class Header {
       await this.authFacade.logout();
     } catch {
       this._authActionError.set(
-        'Sign-out could not be fully completed. Please try again.'
+        'Sign-out could not be fully completed. Please try again.',
       );
     }
   }
@@ -126,11 +118,7 @@ export class Header {
 
   // KEEP EXISTING
   changeTheme(value: string): void {
-    if (
-      value === 'light' ||
-      value === 'dark' ||
-      value === 'system'
-    ) {
+    if (value === 'light' || value === 'dark' || value === 'system') {
       this.themeService.setTheme(value);
     }
   }

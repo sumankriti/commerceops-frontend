@@ -1,17 +1,10 @@
-
 import { inject, Injectable } from '@angular/core';
 
-import {
-  RETURN_URL_CONFIG,
-} from '../tokens/return-url-config.token';
+import { RETURN_URL_CONFIG } from '../tokens/return-url-config.token';
 
-import {
-  RETURN_URL_STORAGE,
-} from '../tokens/return-url-storage.token';
+import { RETURN_URL_STORAGE } from '../tokens/return-url-storage.token';
 
-import {
-  validateReturnUrl,
-} from '../utils/return-url.validator';
+import { validateReturnUrl } from '../utils/return-url.validator';
 
 const STORAGE_KEY = 'commerceops.auth.return-url.v1';
 
@@ -43,10 +36,7 @@ export class ReturnUrlStorageService {
       return false;
     }
 
-    const url = validateReturnUrl(
-      value,
-      this.config.allowedRoutes,
-    );
+    const url = validateReturnUrl(value, this.config.allowedRoutes);
 
     if (url === null) {
       return false;
@@ -58,10 +48,7 @@ export class ReturnUrlStorageService {
     };
 
     try {
-      this.storage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(record),
-      );
+      this.storage.setItem(STORAGE_KEY, JSON.stringify(record));
 
       return true;
     } catch {
@@ -75,8 +62,7 @@ export class ReturnUrlStorageService {
     }
 
     try {
-      const rawValue =
-        this.storage.getItem(STORAGE_KEY);
+      const rawValue = this.storage.getItem(STORAGE_KEY);
 
       // Remove before returning the destination.
       // If removal fails, do not consume it.
@@ -101,18 +87,12 @@ export class ReturnUrlStorageService {
       const age = Date.now() - record.createdAt;
 
       // Reject expired and future-dated records.
-      if (
-        age < 0 ||
-        age >= this.config.ttlMs
-      ) {
+      if (age < 0 || age >= this.config.ttlMs) {
         return null;
       }
 
       // Browser storage is an untrusted input.
-      return validateReturnUrl(
-        record.url,
-        this.config.allowedRoutes,
-      );
+      return validateReturnUrl(record.url, this.config.allowedRoutes);
     } catch {
       this.clear();
 
@@ -135,18 +115,10 @@ export class ReturnUrlStorageService {
   }
 
   private isValidTtl(): boolean {
-    return (
-      Number.isFinite(this.config.ttlMs) &&
-      this.config.ttlMs > 0
-    );
+    return Number.isFinite(this.config.ttlMs) && this.config.ttlMs > 0;
   }
-  private isStoredReturnUrl(
-    value: unknown,
-  ): value is StoredReturnUrl {
-    if (
-      typeof value !== 'object' ||
-      value === null
-    ) {
+  private isStoredReturnUrl(value: unknown): value is StoredReturnUrl {
+    if (typeof value !== 'object' || value === null) {
       return false;
     }
 
@@ -157,22 +129,13 @@ export class ReturnUrlStorageService {
       typeof record.createdAt === 'number' &&
       Number.isSafeInteger(record.createdAt) &&
       record.createdAt >= 0 &&
-      (
-        record.transactionState === undefined ||
-        this.isValidTransactionState(
-          record.transactionState,
-        )
-      )
+      (record.transactionState === undefined ||
+        this.isValidTransactionState(record.transactionState))
     );
   }
 
-  private isValidTransactionState(
-    value: unknown,
-  ): value is string {
-    return (
-      typeof value === 'string' &&
-      TRANSACTION_STATE_PATTERN.test(value)
-    );
+  private isValidTransactionState(value: unknown): value is string {
+    return typeof value === 'string' && TRANSACTION_STATE_PATTERN.test(value);
   }
 
   private readValidRecord(): StoredReturnUrl | null {
@@ -181,13 +144,9 @@ export class ReturnUrlStorageService {
     }
 
     try {
-      const rawValue =
-        this.storage.getItem(STORAGE_KEY);
+      const rawValue = this.storage.getItem(STORAGE_KEY);
 
-      if (
-        rawValue === null ||
-        rawValue.length > MAX_STORED_VALUE_LENGTH
-      ) {
+      if (rawValue === null || rawValue.length > MAX_STORED_VALUE_LENGTH) {
         return null;
       }
 
@@ -199,17 +158,11 @@ export class ReturnUrlStorageService {
 
       const age = Date.now() - record.createdAt;
 
-      if (
-        age < 0 ||
-        age >= this.config.ttlMs
-      ) {
+      if (age < 0 || age >= this.config.ttlMs) {
         return null;
       }
 
-      const url = validateReturnUrl(
-        record.url,
-        this.config.allowedRoutes,
-      );
+      const url = validateReturnUrl(record.url, this.config.allowedRoutes);
 
       if (url === null) {
         return null;
@@ -219,19 +172,13 @@ export class ReturnUrlStorageService {
         ...record,
         url,
       };
-
     } catch {
       return null;
     }
   }
 
-  bindTransaction(
-    transactionState: string,
-  ): boolean {
-    if (
-      !this.storage ||
-      !this.isValidTransactionState(transactionState)
-    ) {
+  bindTransaction(transactionState: string): boolean {
+    if (!this.storage || !this.isValidTransactionState(transactionState)) {
       return false;
     }
 
@@ -254,25 +201,17 @@ export class ReturnUrlStorageService {
     };
 
     try {
-      this.storage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(updatedRecord),
-      );
+      this.storage.setItem(STORAGE_KEY, JSON.stringify(updatedRecord));
 
       return true;
-
     } catch {
       this.clear();
       return false;
     }
   }
 
-  consumeForTransaction(
-    transactionState: string,
-  ): string | null {
-    if (
-      !this.isValidTransactionState(transactionState)
-    ) {
+  consumeForTransaction(transactionState: string): string | null {
+    if (!this.isValidTransactionState(transactionState)) {
       return null;
     }
 
@@ -283,9 +222,7 @@ export class ReturnUrlStorageService {
       return null;
     }
 
-    if (
-      record.transactionState !== transactionState
-    ) {
+    if (record.transactionState !== transactionState) {
       return null;
     }
 

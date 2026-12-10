@@ -1,4 +1,3 @@
-
 const MAX_RETURN_URL_LENGTH = 2048;
 
 const VALIDATION_ORIGIN = 'https://commerceops.invalid';
@@ -34,8 +33,8 @@ export function validateReturnUrl(
   }
 
   // Reject backslashes, whitespace and control characters.
- // Reject backslashes and whitespace.
-if (/[\s\\]/u.test(value)) {
+  // Reject backslashes and whitespace.
+  if (/[\s\\]/u.test(value)) {
     return null;
   }
 
@@ -52,21 +51,14 @@ if (/[\s\\]/u.test(value)) {
 
   // Reject ambiguous encodings, matrix parameters,
   // auxiliary outlets and duplicate path separators.
-  if (
-    /[%\\;()]/u.test(rawPath) ||
-    rawPath.includes('//')
-  ) {
+  if (/[%\\;()]/u.test(rawPath) || rawPath.includes('//')) {
     return null;
   }
 
   // Reject path traversal.
   const segments = rawPath.split('/');
 
-  if (
-    segments.some(
-      segment => segment === '.' || segment === '..',
-    )
-  ) {
+  if (segments.some((segment) => segment === '.' || segment === '..')) {
     return null;
   }
 
@@ -80,8 +72,7 @@ if (/[\s\\]/u.test(value)) {
     const pathname = parsedUrl.pathname;
 
     const matchesRoute = (route: string): boolean =>
-      pathname === route ||
-      pathname.startsWith(`${route}/`);
+      pathname === route || pathname.startsWith(`${route}/`);
 
     // Prevent authentication redirect loops.
     if (BLOCKED_ROUTES.some(matchesRoute)) {

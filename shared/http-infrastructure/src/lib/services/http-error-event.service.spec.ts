@@ -1,12 +1,8 @@
+import { HttpErrorEventService } from './http-error-event.service';
 
-import { HttpErrorEventService }
-  from './http-error-event.service';
-
-import type { HttpErrorEvent }
-  from '../contracts/http-error-event';
+import type { HttpErrorEvent } from '../contracts/http-error-event';
 
 describe('HttpErrorEventService', () => {
-
   let service: HttpErrorEventService;
 
   const event: HttpErrorEvent = {
@@ -71,8 +67,7 @@ describe('HttpErrorEventService', () => {
   it('6: should respect unsubscription', () => {
     const listener = jest.fn();
 
-    const subscription =
-      service.errors$.subscribe(listener);
+    const subscription = service.errors$.subscribe(listener);
 
     subscription.unsubscribe();
     service.publish(event);
@@ -94,9 +89,7 @@ describe('HttpErrorEventService', () => {
   it('8: should preserve event order', () => {
     const events: HttpErrorEvent[] = [];
 
-    service.errors$.subscribe(value =>
-      events.push(value)
-    );
+    service.errors$.subscribe((value) => events.push(value));
 
     service.publish(event);
 
@@ -105,8 +98,7 @@ describe('HttpErrorEventService', () => {
       timestamp: 2000,
     });
 
-    expect(events.map(value => value.timestamp))
-      .toEqual([1000, 2000]);
+    expect(events.map((value) => value.timestamp)).toEqual([1000, 2000]);
   });
 
   it('9: should freeze the published event', () => {
@@ -115,9 +107,7 @@ describe('HttpErrorEventService', () => {
     service.errors$.subscribe(listener);
     service.publish(event);
 
-    expect(
-      Object.isFrozen(listener.mock.calls[0][0])
-    ).toBe(true);
+    expect(Object.isFrozen(listener.mock.calls[0][0])).toBe(true);
   });
 
   it('10: should freeze the nested error', () => {
@@ -126,11 +116,7 @@ describe('HttpErrorEventService', () => {
     service.errors$.subscribe(listener);
     service.publish(event);
 
-    expect(
-      Object.isFrozen(
-        listener.mock.calls[0][0].error
-      )
-    ).toBe(true);
+    expect(Object.isFrozen(listener.mock.calls[0][0].error)).toBe(true);
   });
 
   it('11: should not mutate the input event', () => {
@@ -164,15 +150,10 @@ describe('HttpErrorEventService', () => {
 
     service.publish(unsafeEvent);
 
-    const published = JSON.stringify(
-      listener.mock.calls[0][0]
-    );
+    const published = JSON.stringify(listener.mock.calls[0][0]);
 
-    expect(published)
-      .not.toContain('secret-token');
+    expect(published).not.toContain('secret-token');
 
-    expect(published)
-      .not.toContain('Sensitive stack trace');
+    expect(published).not.toContain('Sensitive stack trace');
   });
-
 });

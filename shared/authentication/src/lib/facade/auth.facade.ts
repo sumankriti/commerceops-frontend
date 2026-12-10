@@ -13,7 +13,7 @@ export class AuthFacade {
   // this two are orchestration data
   private operationGeneration = 0;
   //These fields are internal orchestration metadata.
-  private initializationPromise: Promise<AuthState> | null = null
+  private initializationPromise: Promise<AuthState> | null = null;
 
   private loginPromise: Promise<void> | null = null;
 
@@ -52,8 +52,8 @@ export class AuthFacade {
   initialize(): Promise<AuthState> {
     // 1. Do not initialize if logout is in progress.
     if (this.logoutPromise || this.isLoggingOut()) {
-        return Promise.resolve(this.state());
-      }
+      return Promise.resolve(this.state());
+    }
     // 2. Reuse an existing initialization operation.
     if (this.initializationPromise) {
       return this.initializationPromise;
@@ -78,20 +78,15 @@ export class AuthFacade {
     return operation;
   }
 
-
-login(): Promise<void> {
+  login(): Promise<void> {
     // 1. Prevent login during logout.
     if (this.isLoggingOut()) {
-      return Promise.reject(
-        new Error('AUTH_LOGOUT_IN_PROGRESS'),
-      );
+      return Promise.reject(new Error('AUTH_LOGOUT_IN_PROGRESS'));
     }
 
     // 2. Prevent login during initialization.
     if (this.initializationPromise || this.isInitializing()) {
-      return Promise.reject(
-        new Error('AUTH_INITIALIZATION_IN_PROGRESS'),
-      );
+      return Promise.reject(new Error('AUTH_INITIALIZATION_IN_PROGRESS'));
     }
 
     // 3. Reuse an existing login operation.
@@ -121,8 +116,7 @@ login(): Promise<void> {
     return operation;
   }
 
-
-logout(): Promise<void> {
+  logout(): Promise<void> {
     // 1. Reuse an existing logout operation.
     if (this.logoutPromise) {
       return this.logoutPromise;
@@ -153,8 +147,7 @@ logout(): Promise<void> {
     return operation;
   }
 
-
-async getAccessToken(): Promise<string | null> {
+  async getAccessToken(): Promise<string | null> {
     // 1. Capture current operation ownership.
     const generation = this.operationGeneration;
 
@@ -187,14 +180,18 @@ async getAccessToken(): Promise<string | null> {
     return this.operationGeneration;
   }
 
-  hasValidatedCallback(transactionState: string, expectedGeneration: number): boolean {
-    return this.isTokenAccessAllowed(expectedGeneration) &&
+  hasValidatedCallback(
+    transactionState: string,
+    expectedGeneration: number,
+  ): boolean {
+    return (
+      this.isTokenAccessAllowed(expectedGeneration) &&
       this.strategy.hasValidatedCallback?.(transactionState) === true &&
-      this.isTokenAccessAllowed(expectedGeneration);
+      this.isTokenAccessAllowed(expectedGeneration)
+    );
   }
 
   expireSession(expectedGeneration: number): boolean {
-
     // Reject stale or inactive authentication operations.
     if (!this.isTokenAccessAllowed(expectedGeneration)) {
       return false;
@@ -212,7 +209,6 @@ async getAccessToken(): Promise<string | null> {
   }
 
   async refreshAccessToken(): Promise<string | null> {
-
     const generation = this.operationGeneration;
 
     // Validate current authentication context
@@ -221,9 +217,7 @@ async getAccessToken(): Promise<string | null> {
     }
 
     try {
-
-      const token =
-        await this.strategy.refreshAccessToken();
+      const token = await this.strategy.refreshAccessToken();
 
       // Validate again after asynchronous renewal
       if (!this.isTokenAccessAllowed(generation)) {
@@ -231,9 +225,7 @@ async getAccessToken(): Promise<string | null> {
       }
 
       return token;
-
     } catch (error) {
-
       // Ignore errors belonging to obsolete sessions
       if (!this.isTokenAccessAllowed(generation)) {
         return null;
@@ -241,13 +233,9 @@ async getAccessToken(): Promise<string | null> {
 
       // Preserve errors belonging to the current session
       throw error;
-
     }
-
   }
-private isTokenAccessAllowed(
-    generation: number,
-  ): boolean {
+  private isTokenAccessAllowed(generation: number): boolean {
     return (
       this.isCurrentOperation(generation) &&
       this.isAuthenticated() &&
@@ -257,10 +245,7 @@ private isTokenAccessAllowed(
     );
   }
 
-
-  private async performInitialization(
-    generation: number,
-  ): Promise<AuthState> {
+  private async performInitialization(generation: number): Promise<AuthState> {
     // 1. Check operation ownership.
     if (!this.isCurrentOperation(generation)) {
       return this.state();
@@ -295,9 +280,7 @@ private isTokenAccessAllowed(
           break;
 
         default:
-          this.store.setError(
-            'AUTH_UNEXPECTED_INITIALIZATION_STATE',
-          );
+          this.store.setError('AUTH_UNEXPECTED_INITIALIZATION_STATE');
       }
     } catch {
       // 6. Only the current operation can update errors.
@@ -310,16 +293,11 @@ private isTokenAccessAllowed(
     return this.state();
   }
 
-  private isCurrentOperation(
-    generation: number,
-  ): boolean {
+  private isCurrentOperation(generation: number): boolean {
     return generation === this.operationGeneration;
   }
 
-
-private async performLogin(
-    generation: number,
-  ): Promise<void> {
+  private async performLogin(generation: number): Promise<void> {
     // 1. Validate operation ownership.
     if (!this.isCurrentOperation(generation)) {
       return;
@@ -354,9 +332,7 @@ private async performLogin(
     }
   }
 
-private async performLogout(
-    generation: number,
-  ): Promise<void> {
+  private async performLogout(generation: number): Promise<void> {
     if (!this.isCurrentOperation(generation)) {
       return;
     }
@@ -371,6 +347,4 @@ private async performLogout(
       }
     }
   }
-
-
 }

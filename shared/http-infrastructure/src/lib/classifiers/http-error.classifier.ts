@@ -1,4 +1,3 @@
-
 import { HttpErrorResponse } from '@angular/common/http';
 
 import type {
@@ -12,9 +11,7 @@ type ErrorDefinition = Readonly<{
   potentiallyTransient: boolean;
 }>;
 
-const ERROR_DEFINITIONS:
-  Readonly<Partial<Record<number, ErrorDefinition>>> = {
-
+const ERROR_DEFINITIONS: Readonly<Partial<Record<number, ErrorDefinition>>> = {
   0: {
     category: 'NETWORK',
     message: 'Unable to connect to the service.',
@@ -88,10 +85,7 @@ const ERROR_DEFINITIONS:
   },
 };
 
-export function classifyHttpError(
-  error: unknown
-): ApplicationError {
-
+export function classifyHttpError(error: unknown): ApplicationError {
   if (!(error instanceof HttpErrorResponse)) {
     return {
       category: 'UNKNOWN',

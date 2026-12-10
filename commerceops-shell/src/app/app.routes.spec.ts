@@ -1,8 +1,13 @@
-
 import { loadRemoteModule } from '@angular-architects/native-federation';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { GuardsCheckEnd, GuardsCheckStart, NavigationStart, provideRouter, Router } from '@angular/router';
+import {
+  GuardsCheckEnd,
+  GuardsCheckStart,
+  NavigationStart,
+  provideRouter,
+  Router,
+} from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import {
   AUTH_STRATEGY,
@@ -22,7 +27,6 @@ import { AuthError } from './pages/auth-error/auth-error';
 import { Login } from './pages/login/login';
 import { RemoteUnavailable } from './pages/remote-unavailable';
 
-
 @Component({
   selector: 'co-mock-products-page',
   template: '',
@@ -35,12 +39,11 @@ jest.mock('@angular-architects/native-federation', () => ({
 
 const mockedLoadRemoteModule = jest.mocked(loadRemoteModule);
 
-
 describe('Products MFE routing', () => {
   const getProductsLoader = () => {
-    const shellRoute = appRoutes.find(route => route.path === '');
+    const shellRoute = appRoutes.find((route) => route.path === '');
     const productsRoute = shellRoute?.children?.find(
-      route => route.path === 'products'
+      (route) => route.path === 'products',
     );
 
     if (!productsRoute?.loadComponent) {
@@ -76,7 +79,7 @@ describe('Products MFE routing', () => {
 
     expect(mockedLoadRemoteModule).toHaveBeenCalledWith(
       'commerceops-products',
-      './ProductsPage'
+      './ProductsPage',
     );
     expect(component).toBe(MockProductsPage);
   });
@@ -90,13 +93,11 @@ describe('Products MFE routing', () => {
     try {
       mockedLoadRemoteModule.mockRejectedValue(error);
 
-      const component = await TestBed.runInInjectionContext(getProductsLoader());
+      const component =
+        await TestBed.runInInjectionContext(getProductsLoader());
 
       expect(component).toBe(RemoteUnavailable);
-      expect(consoleSpy).toHaveBeenCalledWith(
-        'Products MFE failed:',
-        error
-      );
+      expect(consoleSpy).toHaveBeenCalledWith('Products MFE failed:', error);
     } finally {
       consoleSpy.mockRestore();
     }
@@ -110,14 +111,15 @@ describe('Products MFE routing', () => {
     try {
       mockedLoadRemoteModule.mockResolvedValue({});
 
-      const component = await TestBed.runInInjectionContext(getProductsLoader());
+      const component =
+        await TestBed.runInInjectionContext(getProductsLoader());
 
       expect(component).toBe(RemoteUnavailable);
       expect(consoleSpy).toHaveBeenCalledWith(
         'Products MFE failed:',
         expect.objectContaining({
           message: 'ProductsPage export is missing',
-        })
+        }),
       );
     } finally {
       consoleSpy.mockRestore();
@@ -125,42 +127,36 @@ describe('Products MFE routing', () => {
   });
 
   // ADD THIS — Verify shell lazy loading
-it('should lazy-load ShellLayout', async () => {
-  const shellRoute = appRoutes.find(
-    route => route.path === ''
-  );
+  it('should lazy-load ShellLayout', async () => {
+    const shellRoute = appRoutes.find((route) => route.path === '');
 
-  expect(shellRoute?.loadComponent).toBeDefined();
+    expect(shellRoute?.loadComponent).toBeDefined();
 
-  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-  const component = await shellRoute!.loadComponent!();
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    const component = await shellRoute!.loadComponent!();
 
-  const { ShellLayout } = await import(
-    './core/layout/shell-layout'
-  );
+    const { ShellLayout } = await import('./core/layout/shell-layout');
 
-  expect(component).toBe(ShellLayout);
-});
+    expect(component).toBe(ShellLayout);
+  });
 
-// ADD THIS — Verify dashboard lazy loading
-it('should lazy-load Dashboard', async () => {
-  const shellRoute = appRoutes.find(
-    route => route.path === ''
-  );
+  // ADD THIS — Verify dashboard lazy loading
+  it('should lazy-load Dashboard', async () => {
+    const shellRoute = appRoutes.find((route) => route.path === '');
 
-  const dashboardRoute = shellRoute?.children?.find(
-    route => route.path === 'dashboard'
-  );
+    const dashboardRoute = shellRoute?.children?.find(
+      (route) => route.path === 'dashboard',
+    );
 
-  expect(dashboardRoute?.loadComponent).toBeDefined();
+    expect(dashboardRoute?.loadComponent).toBeDefined();
 
-  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-  const component = await dashboardRoute!.loadComponent!();
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    const component = await dashboardRoute!.loadComponent!();
 
-  const { Dashboard } = await import('./pages/dashboard');
+    const { Dashboard } = await import('./pages/dashboard');
 
-  expect(component).toBe(Dashboard);
-});
+    expect(component).toBe(Dashboard);
+  });
 });
 
 describe('authentication in the actual shell router', () => {
@@ -187,7 +183,9 @@ describe('authentication in the actual shell router', () => {
   let returnUrlStorage: ReturnUrlStorageService;
 
   beforeEach(async () => {
-    mockedLoadRemoteModule.mockReset().mockResolvedValue({ ProductsPage: MockProductsPage });
+    mockedLoadRemoteModule
+      .mockReset()
+      .mockResolvedValue({ ProductsPage: MockProductsPage });
     strategy = {
       provider: 'OIDC',
       lifecycleEvents$: EMPTY,
@@ -202,7 +200,13 @@ describe('authentication in the actual shell router', () => {
       providers: [
         provideRouter(appRoutes),
         { provide: AUTH_STRATEGY, useValue: strategy },
-        { provide: RETURN_URL_CONFIG, useValue: { allowedRoutes: ['/dashboard', '/products'], ttlMs: 60_000 } },
+        {
+          provide: RETURN_URL_CONFIG,
+          useValue: {
+            allowedRoutes: ['/dashboard', '/products'],
+            ttlMs: 60_000,
+          },
+        },
       ],
     });
 
@@ -228,11 +232,8 @@ describe('authentication in the actual shell router', () => {
       PERMISSIONS.PRODUCT_VIEW,
     ],
   ): Promise<void> {
-
     if (authenticated.status !== 'AUTHENTICATED') {
-      throw new Error(
-        'Invalid authenticated test fixture'
-      );
+      throw new Error('Invalid authenticated test fixture');
     }
 
     strategy.initialize.mockResolvedValue({
@@ -248,7 +249,9 @@ describe('authentication in the actual shell router', () => {
 
   function defer<T>(): { resolve: (value: T) => void; promise: Promise<T> } {
     let resolve!: (value: T) => void;
-    const promise = new Promise<T>(complete => { resolve = complete; });
+    const promise = new Promise<T>((complete) => {
+      resolve = complete;
+    });
     return { resolve, promise };
   }
 
@@ -268,25 +271,34 @@ describe('authentication in the actual shell router', () => {
     expect(strategy.initialize).not.toHaveBeenCalled();
   });
 
-  it.each(['/dashboard', '/products'])('redirects unauthenticated navigation to %s to login', async destination => {
-    await facade.initialize();
+  it.each(['/dashboard', '/products'])(
+    'redirects unauthenticated navigation to %s to login',
+    async (destination) => {
+      await facade.initialize();
 
-    await harness.navigateByUrl(destination, Login);
+      await harness.navigateByUrl(destination, Login);
 
-    expect(returnUrlFromLogin()).toBe(destination);
-    expect(harness.routeNativeElement?.querySelector('co-shell-layout')).toBeNull();
-    expect(mockedLoadRemoteModule).not.toHaveBeenCalled();
-  });
+      expect(returnUrlFromLogin()).toBe(destination);
+      expect(
+        harness.routeNativeElement?.querySelector('co-shell-layout'),
+      ).toBeNull();
+      expect(mockedLoadRemoteModule).not.toHaveBeenCalled();
+    },
+  );
 
   it('renders dashboard and products for an authenticated user', async () => {
     await authenticate();
 
     await harness.navigateByUrl('/dashboard', ShellLayout);
-    expect(harness.routeNativeElement?.querySelector('co-dashboard')).not.toBeNull();
+    expect(
+      harness.routeNativeElement?.querySelector('co-dashboard'),
+    ).not.toBeNull();
     expect(mockedLoadRemoteModule).not.toHaveBeenCalled();
 
     await harness.navigateByUrl('/products', ShellLayout);
-    expect(harness.routeNativeElement?.querySelector('co-mock-products-page')).not.toBeNull();
+    expect(
+      harness.routeNativeElement?.querySelector('co-mock-products-page'),
+    ).not.toBeNull();
     expect(mockedLoadRemoteModule).toHaveBeenCalledTimes(1);
   });
 
@@ -294,10 +306,12 @@ describe('authentication in the actual shell router', () => {
     const session = defer<AuthState>();
     strategy.initialize.mockReturnValue(session.promise);
     const initialization = facade.initialize();
-    const started = firstValueFrom(router.events.pipe(filter(event => event instanceof NavigationStart)));
+    const started = firstValueFrom(
+      router.events.pipe(filter((event) => event instanceof NavigationStart)),
+    );
     const navigation = harness.navigateByUrl('/products', ShellLayout);
     await started;
-    await new Promise<void>(resolve => setTimeout(resolve, 0));
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
 
     expect(facade.status()).toBe('INITIALIZING');
     expect(router.currentNavigation()?.initialUrl.toString()).toBe('/products');
@@ -312,8 +326,12 @@ describe('authentication in the actual shell router', () => {
   });
 
   it('redirects a protected navigation to auth-error at the initialization timeout', async () => {
-    jest.useFakeTimers({ doNotFake: ['queueMicrotask', 'requestAnimationFrame'] });
-    const started = firstValueFrom(router.events.pipe(filter(event => event instanceof GuardsCheckStart)));
+    jest.useFakeTimers({
+      doNotFake: ['queueMicrotask', 'requestAnimationFrame'],
+    });
+    const started = firstValueFrom(
+      router.events.pipe(filter((event) => event instanceof GuardsCheckStart)),
+    );
     const navigation = harness.navigateByUrl('/dashboard', AuthError);
     await started;
 
@@ -349,7 +367,10 @@ describe('authentication in the actual shell router', () => {
   });
 
   it('redirects an authentication error to the public error page before loading the remote', async () => {
-    strategy.initialize.mockResolvedValue({ status: 'ERROR', errorCode: 'AUTH_INITIALIZATION_FAILED' });
+    strategy.initialize.mockResolvedValue({
+      status: 'ERROR',
+      errorCode: 'AUTH_INITIALIZATION_FAILED',
+    });
     await facade.initialize();
 
     await harness.navigateByUrl('/products', AuthError);
@@ -360,7 +381,8 @@ describe('authentication in the actual shell router', () => {
 
   it('preserves a products deep link through the login router and transaction-bound storage', async () => {
     await facade.initialize();
-    const destination = '/products?search=red%20shoes&tag=sale&tag=in-stock#inventory';
+    const destination =
+      '/products?search=red%20shoes&tag=sale&tag=in-stock#inventory';
 
     await harness.navigateByUrl(destination, Login);
 
@@ -373,13 +395,23 @@ describe('authentication in the actual shell router', () => {
     const transactionState = 'a'.repeat(64);
     expect(strategy.login).toHaveBeenCalledTimes(1);
     expect(returnUrlStorage.bindTransaction(transactionState)).toBe(true);
-    expect(returnUrlStorage.consumeForTransaction(transactionState)).toBe(destination);
+    expect(returnUrlStorage.consumeForTransaction(transactionState)).toBe(
+      destination,
+    );
     expect(mockedLoadRemoteModule).not.toHaveBeenCalled();
   });
 
-  it.each(['/login?returnUrl=%2Fdashboard', '/auth-error', 'https://outside.example.test'])('discards %s as an unsafe return destination', async destination => {
+  it.each([
+    '/login?returnUrl=%2Fdashboard',
+    '/auth-error',
+    'https://outside.example.test',
+  ])('discards %s as an unsafe return destination', async (destination) => {
     await facade.initialize();
-    const url = router.serializeUrl(router.createUrlTree(['/login'], { queryParams: { returnUrl: destination } }));
+    const url = router.serializeUrl(
+      router.createUrlTree(['/login'], {
+        queryParams: { returnUrl: destination },
+      }),
+    );
     await harness.navigateByUrl(url, Login);
 
     const signIn = harness.routeNativeElement?.querySelector('button');
@@ -395,12 +427,16 @@ describe('authentication in the actual shell router', () => {
   it('follows the wildcard redirect to login once', async () => {
     await facade.initialize();
     const urls: string[] = [];
-    const subscription = router.events.pipe(filter(event => event instanceof NavigationStart))
-      .subscribe(event => urls.push(event.url));
+    const subscription = router.events
+      .pipe(filter((event) => event instanceof NavigationStart))
+      .subscribe((event) => urls.push(event.url));
     try {
       await harness.navigateByUrl('/not-a-shell-route', Login);
 
-      expect(urls).toEqual(['/not-a-shell-route', '/login?returnUrl=%2Fdashboard']);
+      expect(urls).toEqual([
+        '/not-a-shell-route',
+        '/login?returnUrl=%2Fdashboard',
+      ]);
       expect(mockedLoadRemoteModule).not.toHaveBeenCalled();
     } finally {
       subscription.unsubscribe();
@@ -411,12 +447,16 @@ describe('authentication in the actual shell router', () => {
     await authenticate();
     const error = new Error('Remote unavailable');
     mockedLoadRemoteModule.mockRejectedValue(error);
-    const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const consoleSpy = jest
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
 
     await harness.navigateByUrl('/products', ShellLayout);
 
     expect(router.url).toBe('/products');
-    expect(harness.routeNativeElement?.querySelector('co-remote-unavailable')).not.toBeNull();
+    expect(
+      harness.routeNativeElement?.querySelector('co-remote-unavailable'),
+    ).not.toBeNull();
     expect(consoleSpy).toHaveBeenCalledWith('Products MFE failed:', error);
   });
 
@@ -426,10 +466,12 @@ describe('authentication in the actual shell router', () => {
     strategy.initialize.mockReturnValue(session.promise);
     strategy.logout.mockReturnValue(logout.promise);
     const initialization = facade.initialize();
-    const started = firstValueFrom(router.events.pipe(filter(event => event instanceof NavigationStart)));
+    const started = firstValueFrom(
+      router.events.pipe(filter((event) => event instanceof NavigationStart)),
+    );
     const navigation = router.navigateByUrl('/products');
     await started;
-    await new Promise<void>(resolve => setTimeout(resolve, 0));
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
     expect(router.currentNavigation()?.initialUrl.toString()).toBe('/products');
 
     const signingOut = facade.logout();
@@ -449,8 +491,9 @@ describe('authentication in the actual shell router', () => {
   it('checks for logout after guards pass and before calling the products loader', async () => {
     await authenticate();
     let signingOut: Promise<void> | undefined;
-    const subscription = router.events.pipe(filter(event => event instanceof GuardsCheckEnd))
-      .subscribe(event => {
+    const subscription = router.events
+      .pipe(filter((event) => event instanceof GuardsCheckEnd))
+      .subscribe((event) => {
         if (event.shouldActivate && event.urlAfterRedirects === '/products') {
           signingOut = facade.logout();
         }
@@ -472,8 +515,9 @@ describe('authentication in the actual shell router', () => {
     const { Dashboard } = await import('./pages/dashboard');
     const loaded = defer<typeof Dashboard>();
     const started = defer<void>();
-    const dashboard = router.config.find(route => route.path === '')?.children
-      ?.find(route => route.path === 'dashboard');
+    const dashboard = router.config
+      .find((route) => route.path === '')
+      ?.children?.find((route) => route.path === 'dashboard');
     if (!dashboard) throw new Error('Dashboard route not found');
     dashboard.loadComponent = () => {
       started.resolve(undefined);
@@ -512,69 +556,47 @@ describe('authentication in the actual shell router', () => {
 
     await authenticate();
     await harness.navigateByUrl('/products', ShellLayout);
-    expect(harness.routeNativeElement?.querySelector('co-mock-products-page')).not.toBeNull();
+    expect(
+      harness.routeNativeElement?.querySelector('co-mock-products-page'),
+    ).not.toBeNull();
   });
   describe('authentication in the actual shell router', () => {
-
     it('denies dashboard access without dashboard:view permission', async () => {
+      await authenticate([PERMISSIONS.PRODUCT_VIEW]);
 
-      await authenticate([
-        PERMISSIONS.PRODUCT_VIEW,
-      ]);
-
-      await harness.navigateByUrl(
-        '/dashboard',
-        ShellLayout,
-      );
+      await harness.navigateByUrl('/dashboard', ShellLayout);
 
       expect(router.url).toBe('/access-denied');
 
       expect(
-        harness.routeNativeElement?.querySelector(
-          'co-access-denied'
-        )
+        harness.routeNativeElement?.querySelector('co-access-denied'),
       ).not.toBeNull();
 
       expect(
-        harness.routeNativeElement?.querySelector(
-          'co-dashboard'
-        )
+        harness.routeNativeElement?.querySelector('co-dashboard'),
       ).toBeNull();
 
       expect(facade.isAuthenticated()).toBe(true);
     });
 
     it('denies products access without invoking the remote loader', async () => {
+      await authenticate([PERMISSIONS.DASHBOARD_VIEW]);
 
-      await authenticate([
-        PERMISSIONS.DASHBOARD_VIEW,
-      ]);
-
-      await harness.navigateByUrl(
-        '/products',
-        ShellLayout,
-      );
+      await harness.navigateByUrl('/products', ShellLayout);
 
       expect(router.url).toBe('/access-denied');
 
-      expect(
-        mockedLoadRemoteModule
-      ).not.toHaveBeenCalled();
+      expect(mockedLoadRemoteModule).not.toHaveBeenCalled();
 
       expect(
-        harness.routeNativeElement?.querySelector(
-          'co-mock-products-page'
-        )
+        harness.routeNativeElement?.querySelector('co-mock-products-page'),
       ).toBeNull();
 
       expect(facade.isAuthenticated()).toBe(true);
     });
 
     it('denies an unauthorized products deep link before remote loading', async () => {
-
-      await authenticate([
-        PERMISSIONS.DASHBOARD_VIEW,
-      ]);
+      await authenticate([PERMISSIONS.DASHBOARD_VIEW]);
 
       await harness.navigateByUrl(
         '/products?category=electronics#details',
@@ -583,191 +605,130 @@ describe('authentication in the actual shell router', () => {
 
       expect(router.url).toBe('/access-denied');
 
-      expect(
-        mockedLoadRemoteModule
-      ).not.toHaveBeenCalled();
+      expect(mockedLoadRemoteModule).not.toHaveBeenCalled();
     });
 
     it('allows products access without dashboard permission', async () => {
+      await authenticate([PERMISSIONS.PRODUCT_VIEW]);
 
-      await authenticate([
-        PERMISSIONS.PRODUCT_VIEW,
-      ]);
-
-      await harness.navigateByUrl(
-        '/products',
-        ShellLayout,
-      );
+      await harness.navigateByUrl('/products', ShellLayout);
 
       expect(router.url).toBe('/products');
 
       expect(
-        harness.routeNativeElement?.querySelector(
-          'co-mock-products-page'
-        )
+        harness.routeNativeElement?.querySelector('co-mock-products-page'),
       ).not.toBeNull();
 
-      expect(
-        mockedLoadRemoteModule
-      ).toHaveBeenCalledTimes(1);
+      expect(mockedLoadRemoteModule).toHaveBeenCalledTimes(1);
     });
 
     it('allows authenticated users without permissions to access the access denied page', async () => {
-
       await authenticate([]);
 
-      await harness.navigateByUrl(
-        '/access-denied',
-        ShellLayout,
-      );
+      await harness.navigateByUrl('/access-denied', ShellLayout);
 
       expect(router.url).toBe('/access-denied');
 
       expect(
-        harness.routeNativeElement?.querySelector(
-          'co-access-denied'
-        )
+        harness.routeNativeElement?.querySelector('co-access-denied'),
       ).not.toBeNull();
 
       expect(facade.isAuthenticated()).toBe(true);
 
-      expect(
-        mockedLoadRemoteModule
-      ).not.toHaveBeenCalled();
+      expect(mockedLoadRemoteModule).not.toHaveBeenCalled();
     });
 
     it('redirects unauthenticated access denied navigation to login', async () => {
-
       await facade.initialize();
 
-      await harness.navigateByUrl(
-        '/access-denied',
-        Login,
-      );
+      await harness.navigateByUrl('/access-denied', Login);
 
       expect(router.url).toBe('/login');
 
-      expect(
-        mockedLoadRemoteModule
-      ).not.toHaveBeenCalled();
+      expect(mockedLoadRemoteModule).not.toHaveBeenCalled();
     });
     it('redirects a user without permissions to access denied exactly once', async () => {
-
       await authenticate([]);
 
       const urls: string[] = [];
 
-      const subscription = router.events.pipe(
-        filter(
-          event => event instanceof NavigationStart
-        )
-      ).subscribe(event => urls.push(event.url));
+      const subscription = router.events
+        .pipe(filter((event) => event instanceof NavigationStart))
+        .subscribe((event) => urls.push(event.url));
 
       try {
+        await harness.navigateByUrl('/dashboard', ShellLayout);
 
-        await harness.navigateByUrl(
-          '/dashboard',
-          ShellLayout,
-        );
-
-        expect(urls).toEqual([
-          '/dashboard',
-          '/access-denied',
-        ]);
+        expect(urls).toEqual(['/dashboard', '/access-denied']);
 
         expect(router.url).toBe('/access-denied');
 
         expect(facade.isAuthenticated()).toBe(true);
-
       } finally {
         subscription.unsubscribe();
       }
     });
 
     it('prevents remote loading when permission is revoked after guards pass', async () => {
-
       await authenticate();
 
-      const authorizationService =
-        TestBed.inject(AuthorizationService);
+      const authorizationService = TestBed.inject(AuthorizationService);
 
       const productAllowed = signal(true);
 
       const originalHasPermission =
-        authorizationService.hasPermission.bind(
-          authorizationService
-        );
+        authorizationService.hasPermission.bind(authorizationService);
 
-      jest.spyOn(
-        authorizationService,
-        'hasPermission',
-      ).mockImplementation(permission => {
+      jest
+        .spyOn(authorizationService, 'hasPermission')
+        .mockImplementation((permission) => {
+          if (permission === PERMISSIONS.PRODUCT_VIEW) {
+            return productAllowed();
+          }
 
-        if (permission === PERMISSIONS.PRODUCT_VIEW) {
-          return productAllowed();
-        }
+          return originalHasPermission(permission);
+        });
 
-        return originalHasPermission(permission);
-      });
-
-      const subscription = router.events.pipe(
-        filter(
-          event => event instanceof GuardsCheckEnd
-        )
-      ).subscribe(event => {
-
-        if (
-          event.shouldActivate &&
-          event.urlAfterRedirects === '/products'
-        ) {
-          productAllowed.set(false);
-        }
-      });
+      const subscription = router.events
+        .pipe(filter((event) => event instanceof GuardsCheckEnd))
+        .subscribe((event) => {
+          if (event.shouldActivate && event.urlAfterRedirects === '/products') {
+            productAllowed.set(false);
+          }
+        });
 
       try {
-
-        expect(
-          await router.navigateByUrl('/products')
-        ).toBe(false);
+        expect(await router.navigateByUrl('/products')).toBe(false);
 
         expect(router.url).toBe('/');
 
-        expect(
-          mockedLoadRemoteModule
-        ).not.toHaveBeenCalled();
+        expect(mockedLoadRemoteModule).not.toHaveBeenCalled();
 
         expect(facade.isAuthenticated()).toBe(true);
-
       } finally {
         subscription.unsubscribe();
       }
     });
 
     it('cancels products activation when permission is revoked during remote loading', async () => {
-
       await authenticate();
 
-      const authorizationService =
-        TestBed.inject(AuthorizationService);
+      const authorizationService = TestBed.inject(AuthorizationService);
 
       const productAllowed = signal(true);
 
       const originalHasPermission =
-        authorizationService.hasPermission.bind(
-          authorizationService
-        );
+        authorizationService.hasPermission.bind(authorizationService);
 
-      jest.spyOn(
-        authorizationService,
-        'hasPermission',
-      ).mockImplementation(permission => {
+      jest
+        .spyOn(authorizationService, 'hasPermission')
+        .mockImplementation((permission) => {
+          if (permission === PERMISSIONS.PRODUCT_VIEW) {
+            return productAllowed();
+          }
 
-        if (permission === PERMISSIONS.PRODUCT_VIEW) {
-          return productAllowed();
-        }
-
-        return originalHasPermission(permission);
-      });
+          return originalHasPermission(permission);
+        });
 
       const response = defer<{
         ProductsPage: typeof MockProductsPage;
@@ -775,17 +736,14 @@ describe('authentication in the actual shell router', () => {
 
       const started = defer<void>();
 
-      mockedLoadRemoteModule.mockImplementationOnce(
-        () => {
-          started.resolve(undefined);
-          return response.promise;
-        }
-      );
+      mockedLoadRemoteModule.mockImplementationOnce(() => {
+        started.resolve(undefined);
+        return response.promise;
+      });
 
       const generation = facade.sessionGeneration;
 
-      const navigation =
-        router.navigateByUrl('/products');
+      const navigation = router.navigateByUrl('/products');
 
       await started.promise;
 
@@ -803,69 +761,44 @@ describe('authentication in the actual shell router', () => {
 
       expect(facade.isAuthenticated()).toBe(true);
 
-      expect(facade.sessionGeneration).toBe(
-        generation
-      );
+      expect(facade.sessionGeneration).toBe(generation);
 
-      expect(
-        mockedLoadRemoteModule
-      ).toHaveBeenCalledTimes(1);
+      expect(mockedLoadRemoteModule).toHaveBeenCalledTimes(1);
     });
 
     it('denies subsequent navigation to a cached products component after permission revocation', async () => {
-
       await authenticate();
 
-      await harness.navigateByUrl(
-        '/products',
-        ShellLayout,
-      );
+      await harness.navigateByUrl('/products', ShellLayout);
 
-      expect(
-        mockedLoadRemoteModule
-      ).toHaveBeenCalledTimes(1);
+      expect(mockedLoadRemoteModule).toHaveBeenCalledTimes(1);
 
-      await harness.navigateByUrl(
-        '/dashboard',
-        ShellLayout,
-      );
+      await harness.navigateByUrl('/dashboard', ShellLayout);
 
-      const authorizationService =
-        TestBed.inject(AuthorizationService);
+      const authorizationService = TestBed.inject(AuthorizationService);
 
       const originalHasPermission =
-        authorizationService.hasPermission.bind(
-          authorizationService
-        );
+        authorizationService.hasPermission.bind(authorizationService);
 
-      jest.spyOn(
-        authorizationService,
-        'hasPermission',
-      ).mockImplementation(permission => {
+      jest
+        .spyOn(authorizationService, 'hasPermission')
+        .mockImplementation((permission) => {
+          if (permission === PERMISSIONS.PRODUCT_VIEW) {
+            return false;
+          }
 
-        if (permission === PERMISSIONS.PRODUCT_VIEW) {
-          return false;
-        }
+          return originalHasPermission(permission);
+        });
 
-        return originalHasPermission(permission);
-      });
-
-      await harness.navigateByUrl(
-        '/products',
-        ShellLayout,
-      );
+      await harness.navigateByUrl('/products', ShellLayout);
 
       expect(router.url).toBe('/access-denied');
 
       expect(
-        harness.routeNativeElement?.querySelector(
-          'co-mock-products-page'
-        )
+        harness.routeNativeElement?.querySelector('co-mock-products-page'),
       ).toBeNull();
 
-      expect(
-        mockedLoadRemoteModule
-      ).toHaveBeenCalledTimes(1);
+      expect(mockedLoadRemoteModule).toHaveBeenCalledTimes(1);
 
       expect(facade.isAuthenticated()).toBe(true);
     });

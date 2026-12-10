@@ -1,10 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { DOCUMENT } from '@angular/core';
 
-import {
-  NavigationEnd,
-  Router,
-} from '@angular/router';
+import { NavigationEnd, Router } from '@angular/router';
 
 import { Subject } from 'rxjs';
 
@@ -14,16 +11,12 @@ import {
   ReturnUrlStorageService,
 } from '@org/authentication';
 
-import {
-  AuthNavigationCoordinator,
-} from './auth-navigation-coordinator';
+import { AuthNavigationCoordinator } from './auth-navigation-coordinator';
 
 describe('AuthNavigationCoordinator', () => {
-
   const STATE = 'a'.repeat(64);
 
-  const CALLBACK_URL =
-    `http://localhost:4200/?code=test-code&state=${STATE}`;
+  const CALLBACK_URL = `http://localhost:4200/?code=test-code&state=${STATE}`;
 
   let service: AuthNavigationCoordinator;
 
@@ -57,7 +50,6 @@ describe('AuthNavigationCoordinator', () => {
   };
 
   beforeEach(() => {
-
     documentMock = {
       location: {
         href: CALLBACK_URL,
@@ -82,8 +74,7 @@ describe('AuthNavigationCoordinator', () => {
     };
 
     storageMock = {
-      consumeForTransaction: jest.fn()
-        .mockReturnValue('/products'),
+      consumeForTransaction: jest.fn().mockReturnValue('/products'),
 
       clear: jest.fn().mockReturnValue(true),
     };
@@ -118,9 +109,7 @@ describe('AuthNavigationCoordinator', () => {
       ],
     });
 
-    service = TestBed.inject(
-      AuthNavigationCoordinator,
-    );
+    service = TestBed.inject(AuthNavigationCoordinator);
   });
 
   afterEach(() => {
@@ -134,39 +123,33 @@ describe('AuthNavigationCoordinator', () => {
 
   // TEST 2
   it('should preserve the route during normal refresh', async () => {
-
-    documentMock.location.href =
-      'http://localhost:4200/products';
+    documentMock.location.href = 'http://localhost:4200/products';
 
     await service.initialize();
     await service.navigateAfterBootstrap();
 
-    expect(facadeMock.initialize)
-      .toHaveBeenCalledTimes(1);
+    expect(facadeMock.initialize).toHaveBeenCalledTimes(1);
 
-    expect(storageMock.consumeForTransaction)
-      .not.toHaveBeenCalled();
+    expect(storageMock.consumeForTransaction).not.toHaveBeenCalled();
 
-    expect(routerMock.navigateByUrl)
-      .not.toHaveBeenCalled();
+    expect(routerMock.navigateByUrl).not.toHaveBeenCalled();
   });
 
   // TEST 3
   it('should restore the transaction-matched return URL', async () => {
-
     await service.initialize();
     await service.navigateAfterBootstrap();
 
-    expect(facadeMock.hasValidatedCallback)
-      .toHaveBeenCalledWith(STATE, facadeMock.sessionGeneration);
+    expect(facadeMock.hasValidatedCallback).toHaveBeenCalledWith(
+      STATE,
+      facadeMock.sessionGeneration,
+    );
 
-    expect(storageMock.consumeForTransaction)
-      .toHaveBeenCalledWith(STATE);
+    expect(storageMock.consumeForTransaction).toHaveBeenCalledWith(STATE);
 
-    expect(routerMock.navigateByUrl)
-      .toHaveBeenCalledWith('/products', {
-        replaceUrl: true,
-      });
+    expect(routerMock.navigateByUrl).toHaveBeenCalledWith('/products', {
+      replaceUrl: true,
+    });
   });
 
   it('rejects an authenticated callback without validation evidence', async () => {
@@ -222,22 +205,18 @@ describe('AuthNavigationCoordinator', () => {
 
   // TEST 4
   it('should navigate to dashboard when return URL is unavailable', async () => {
-
-    storageMock.consumeForTransaction
-      .mockReturnValue(null);
+    storageMock.consumeForTransaction.mockReturnValue(null);
 
     await service.initialize();
     await service.navigateAfterBootstrap();
 
-    expect(routerMock.navigateByUrl)
-      .toHaveBeenCalledWith('/dashboard', {
-        replaceUrl: true,
-      });
+    expect(routerMock.navigateByUrl).toHaveBeenCalledWith('/dashboard', {
+      replaceUrl: true,
+    });
   });
 
   // TEST 5
   it('should reject an unauthenticated callback', async () => {
-
     facadeMock.initialize.mockResolvedValue({
       status: 'UNAUTHENTICATED',
     });
@@ -249,55 +228,45 @@ describe('AuthNavigationCoordinator', () => {
 
     expect(storageMock.clear).toHaveBeenCalled();
 
-    expect(storageMock.consumeForTransaction)
-      .not.toHaveBeenCalled();
+    expect(storageMock.consumeForTransaction).not.toHaveBeenCalled();
 
-    expect(routerMock.navigateByUrl)
-      .toHaveBeenCalledWith('/auth-error', {
-        replaceUrl: true,
-      });
+    expect(routerMock.navigateByUrl).toHaveBeenCalledWith('/auth-error', {
+      replaceUrl: true,
+    });
   });
 
   // TEST 6
   it('should reject a malformed callback', async () => {
-
-    documentMock.location.href =
-      'http://localhost:4200/?code=test-code';
+    documentMock.location.href = 'http://localhost:4200/?code=test-code';
 
     await service.initialize();
     await service.navigateAfterBootstrap();
 
     expect(storageMock.clear).toHaveBeenCalled();
 
-    expect(storageMock.consumeForTransaction)
-      .not.toHaveBeenCalled();
+    expect(storageMock.consumeForTransaction).not.toHaveBeenCalled();
 
-    expect(routerMock.navigateByUrl)
-      .toHaveBeenCalledWith('/auth-error', {
-        replaceUrl: true,
-      });
+    expect(routerMock.navigateByUrl).toHaveBeenCalledWith('/auth-error', {
+      replaceUrl: true,
+    });
   });
 
   // TEST 7
   it('should handle Keycloak error callbacks', async () => {
-
-    documentMock.location.href =
-      `http://localhost:4200/?error=access_denied&state=${STATE}`;
+    documentMock.location.href = `http://localhost:4200/?error=access_denied&state=${STATE}`;
 
     await service.initialize();
     await service.navigateAfterBootstrap();
 
     expect(storageMock.clear).toHaveBeenCalled();
 
-    expect(routerMock.navigateByUrl)
-      .toHaveBeenCalledWith('/auth-error', {
-        replaceUrl: true,
-      });
+    expect(routerMock.navigateByUrl).toHaveBeenCalledWith('/auth-error', {
+      replaceUrl: true,
+    });
   });
 
   // TEST 8
   it('should preserve single-flight initialization', async () => {
-
     const first = service.initialize();
     const second = service.initialize();
 
@@ -305,16 +274,13 @@ describe('AuthNavigationCoordinator', () => {
 
     await Promise.all([first, second]);
 
-    expect(facadeMock.initialize)
-      .toHaveBeenCalledTimes(1);
+    expect(facadeMock.initialize).toHaveBeenCalledTimes(1);
 
-    expect(storageMock.consumeForTransaction)
-      .toHaveBeenCalledTimes(1);
+    expect(storageMock.consumeForTransaction).toHaveBeenCalledTimes(1);
   });
 
   // TEST 9
   it('should prevent duplicate navigation', async () => {
-
     await service.initialize();
 
     await Promise.all([
@@ -322,41 +288,32 @@ describe('AuthNavigationCoordinator', () => {
       service.navigateAfterBootstrap(),
     ]);
 
-    expect(routerMock.navigateByUrl)
-      .toHaveBeenCalledTimes(1);
+    expect(routerMock.navigateByUrl).toHaveBeenCalledTimes(1);
   });
 
   // TEST 10
   it('should wait for initial Angular navigation', async () => {
-
     routerMock.navigated = false;
 
     await service.initialize();
 
-    const navigation =
-      service.navigateAfterBootstrap();
+    const navigation = service.navigateAfterBootstrap();
 
-    expect(routerMock.navigateByUrl)
-      .not.toHaveBeenCalled();
+    expect(routerMock.navigateByUrl).not.toHaveBeenCalled();
 
-    routerEvents$.next(
-      new NavigationEnd(1, '/', '/dashboard'),
-    );
+    routerEvents$.next(new NavigationEnd(1, '/', '/dashboard'));
 
     await navigation;
 
-    expect(routerMock.navigateByUrl)
-      .toHaveBeenCalledWith('/products', {
-        replaceUrl: true,
-      });
+    expect(routerMock.navigateByUrl).toHaveBeenCalledWith('/products', {
+      replaceUrl: true,
+    });
   });
 
   // TEST 11
   it('should ignore obsolete initialization results', async () => {
-
-    facadeMock.initialize.mockImplementation(
-      () => Promise.resolve().then(() => {
-
+    facadeMock.initialize.mockImplementation(() =>
+      Promise.resolve().then(() => {
         facadeMock.sessionGeneration++;
 
         return {
@@ -368,24 +325,20 @@ describe('AuthNavigationCoordinator', () => {
     await service.initialize();
     await service.navigateAfterBootstrap();
 
-    expect(storageMock.consumeForTransaction)
-      .not.toHaveBeenCalled();
+    expect(storageMock.consumeForTransaction).not.toHaveBeenCalled();
 
-    expect(routerMock.navigateByUrl)
-      .not.toHaveBeenCalled();
+    expect(routerMock.navigateByUrl).not.toHaveBeenCalled();
   });
 
   // TEST 12
   it('should prevent navigation after session invalidation', async () => {
-
     await service.initialize();
 
     facadeMock.sessionGeneration++;
 
     await service.navigateAfterBootstrap();
 
-    expect(routerMock.navigateByUrl)
-      .not.toHaveBeenCalled();
+    expect(routerMock.navigateByUrl).not.toHaveBeenCalled();
   });
 
   it('discards an accepted destination if the session changes while waiting for the router', async () => {
@@ -403,49 +356,37 @@ describe('AuthNavigationCoordinator', () => {
 
   // TEST 13
   it('should prevent protected navigation when authentication is lost', async () => {
-
     await service.initialize();
 
     facadeMock.isAuthenticated.mockReturnValue(false);
 
     await service.navigateAfterBootstrap();
 
-    expect(routerMock.navigateByUrl)
-      .not.toHaveBeenCalled();
+    expect(routerMock.navigateByUrl).not.toHaveBeenCalled();
   });
 
   // TEST 14
   it('should handle router navigation failures safely', async () => {
-
-    routerMock.navigateByUrl.mockRejectedValue(
-      new Error('Navigation failed'),
-    );
+    routerMock.navigateByUrl.mockRejectedValue(new Error('Navigation failed'));
 
     await service.initialize();
 
-    await expect(
-      service.navigateAfterBootstrap(),
-    ).resolves.toBeUndefined();
+    await expect(service.navigateAfterBootstrap()).resolves.toBeUndefined();
 
-    expect(routerMock.navigateByUrl)
-      .toHaveBeenCalledTimes(1);
+    expect(routerMock.navigateByUrl).toHaveBeenCalledTimes(1);
   });
 
   // TEST 15
   it('should initialize legacy authentication without callback navigation', async () => {
-
     configMock.provider = 'LEGACY';
 
     await service.initialize();
     await service.navigateAfterBootstrap();
 
-    expect(facadeMock.initialize)
-      .toHaveBeenCalledTimes(1);
+    expect(facadeMock.initialize).toHaveBeenCalledTimes(1);
 
-    expect(storageMock.consumeForTransaction)
-      .not.toHaveBeenCalled();
+    expect(storageMock.consumeForTransaction).not.toHaveBeenCalled();
 
-    expect(routerMock.navigateByUrl)
-      .not.toHaveBeenCalled();
+    expect(routerMock.navigateByUrl).not.toHaveBeenCalled();
   });
 });

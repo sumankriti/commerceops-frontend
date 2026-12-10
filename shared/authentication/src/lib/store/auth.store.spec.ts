@@ -1,4 +1,3 @@
-
 import type { AuthUser } from '../contracts/auth-user';
 
 import { AuthStore } from './auth.store';
@@ -117,15 +116,11 @@ describe('AuthStore', () => {
     });
 
     it('should expose authentication error status', () => {
-      expect(
-        store.setError('AUTH_INITIALIZATION_FAILED'),
-      ).toBe(true);
+      expect(store.setError('AUTH_INITIALIZATION_FAILED')).toBe(true);
 
       expect(store.status()).toBe('ERROR');
       expect(store.hasError()).toBe(true);
-      expect(store.errorCode()).toBe(
-        'AUTH_INITIALIZATION_FAILED',
-      );
+      expect(store.errorCode()).toBe('AUTH_INITIALIZATION_FAILED');
       expect(store.isLoading()).toBe(false);
     });
   });
@@ -150,9 +145,7 @@ describe('AuthStore', () => {
     it('should expose authenticated user permissions', () => {
       store.setAuthenticated(user);
 
-      expect(store.permissions()).toEqual([
-        'products:read',
-      ]);
+      expect(store.permissions()).toEqual(['products:read']);
     });
 
     it('should clear user attributes during reinitialization', () => {
@@ -216,9 +209,7 @@ describe('AuthStore', () => {
     });
 
     it('should recover from initialization failure', () => {
-      expect(
-        store.setError('AUTH_INITIALIZATION_FAILED'),
-      ).toBe(true);
+      expect(store.setError('AUTH_INITIALIZATION_FAILED')).toBe(true);
 
       expect(store.setInitializing()).toBe(true);
       expect(store.setAuthenticated(user)).toBe(true);
@@ -296,9 +287,7 @@ describe('AuthStore', () => {
       ).toBe(false);
 
       expect(store.state()).toBe(previousState);
-      expect(store.currentUser()?.username).toBe(
-        'commerce-viewer',
-      );
+      expect(store.currentUser()?.username).toBe('commerce-viewer');
     });
 
     it('should reject repeated error payload updates', () => {
@@ -351,9 +340,7 @@ describe('AuthStore', () => {
 
       Reflect.set(user, 'username', 'modified-user');
 
-      expect(store.currentUser()?.username).toBe(
-        'commerce-viewer',
-      );
+      expect(store.currentUser()?.username).toBe('commerce-viewer');
     });
 
     it('should isolate stored roles and permissions from caller mutations', () => {
@@ -363,21 +350,15 @@ describe('AuthStore', () => {
       permissions.push('products:delete');
 
       expect(store.roles()).toEqual(['VIEWER']);
-      expect(store.permissions()).toEqual([
-        'products:read',
-      ]);
+      expect(store.permissions()).toEqual(['products:read']);
     });
 
     it('should prevent runtime mutation of committed state', () => {
       store.setAuthenticated(user);
 
-      expect(
-        Reflect.set(store.state(), 'status', 'ERROR'),
-      ).toBe(false);
+      expect(Reflect.set(store.state(), 'status', 'ERROR')).toBe(false);
 
-      expect(
-        Reflect.set(store.roles(), 0, 'ADMIN'),
-      ).toBe(false);
+      expect(Reflect.set(store.roles(), 0, 'ADMIN')).toBe(false);
 
       expect(store.status()).toBe('AUTHENTICATED');
       expect(store.roles()).toEqual(['VIEWER']);
@@ -438,9 +419,7 @@ describe('AuthStore', () => {
 
       expect(store.currentUser()?.id).toBe('user-456');
       expect(store.roles()).toEqual(['INVENTORY_MANAGER']);
-      expect(store.permissions()).toEqual([
-        'inventory:write',
-      ]);
+      expect(store.permissions()).toEqual(['inventory:write']);
     });
   });
 });

@@ -1,9 +1,7 @@
-import type {
-    ApplicationError,
-  } from './application-error';
+import type { ApplicationError } from './application-error';
 
-  export interface HttpErrorEvent {
-    readonly error: ApplicationError;
-    readonly method: string;
-    readonly timestamp: number;
-  }
+export interface HttpErrorEvent {
+  readonly error: ApplicationError;
+  readonly method: string;
+  readonly timestamp: number;
+}

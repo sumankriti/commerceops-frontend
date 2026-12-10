@@ -1,4 +1,3 @@
-
 export type ApplicationErrorCategory =
   | 'NETWORK'
   | 'BAD_REQUEST'

@@ -1,20 +1,11 @@
-import {
-  LogLevel,
-  type OpenIdConfiguration
-} from 'angular-auth-oidc-client';
+import { LogLevel, type OpenIdConfiguration } from 'angular-auth-oidc-client';
 
-import type {
-  OidcAuthConfig
-} from '../contracts/auth-config';
+import type { OidcAuthConfig } from '../contracts/auth-config';
 
-export function mapOidcConfig(
-  config: OidcAuthConfig
-): OpenIdConfiguration {
-
+export function mapOidcConfig(config: OidcAuthConfig): OpenIdConfiguration {
   const authority = config.authority.replace(/\/+$/, '');
 
-  const oidcEndpoint =
-    `${authority}/protocol/openid-connect`;
+  const oidcEndpoint = `${authority}/protocol/openid-connect`;
 
   return {
     // KEEP EXISTING

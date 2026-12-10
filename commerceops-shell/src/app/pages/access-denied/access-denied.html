@@ -1,13 +1,6 @@
-<section
-  class="access-denied"
-  aria-labelledby="access-denied-title"
->
+<section class="access-denied" aria-labelledby="access-denied-title">
   <div class="access-denied__content">
-
-    <div
-      class="access-denied__icon"
-      aria-hidden="true"
-    >
+    <div class="access-denied__icon" aria-hidden="true">
       <svg
         viewBox="0 0 24 24"
         fill="none"
@@ -16,47 +9,33 @@
         stroke-linecap="round"
         stroke-linejoin="round"
       >
-        <path
-          d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"
-        />
+        <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z" />
         <path d="M12 8v4" />
         <path d="M12 16h.01" />
       </svg>
     </div>
 
-    <p class="access-denied__status">
-      403 — Forbidden
-    </p>
+    <p class="access-denied__status">403 — Forbidden</p>
 
-    <h1 id="access-denied-title">
-      Access Denied
-    </h1>
+    <h1 id="access-denied-title">Access Denied</h1>
 
     <p class="access-denied__description">
-      You do not have permission to access this resource.
-      Contact your administrator if you believe you
-      should have access.
+      You do not have permission to access this resource. Contact your
+      administrator if you believe you should have access.
     </p>
 
     <div class="access-denied__actions">
-
       @if (canViewDashboard()) {
-        <a
-          class="access-denied__button
-                 access-denied__button--primary"
-          routerLink="/dashboard"
-        >
-          Return to Dashboard
-        </a>
-      }
-
-      @if (canViewProducts()) {
-        <a
-          class="access-denied__button"
-          routerLink="/products"
-        >
-          View Products
-        </a>
+      <a
+        class="access-denied__button access-denied__button--primary"
+        routerLink="/dashboard"
+      >
+        Return to Dashboard
+      </a>
+      } @if (canViewProducts()) {
+      <a class="access-denied__button" routerLink="/products">
+        View Products
+      </a>
       }
 
       <button
@@ -67,18 +46,12 @@
       >
         {{ signingOut() ? 'Signing out...' : 'Sign out' }}
       </button>
-
     </div>
 
     @if (logoutFailed()) {
-      <p
-        class="access-denied__error"
-        role="alert"
-      >
-        Unable to complete sign out.
-        Please try again.
-      </p>
+    <p class="access-denied__error" role="alert">
+      Unable to complete sign out. Please try again.
+    </p>
     }
-
   </div>
 </section>

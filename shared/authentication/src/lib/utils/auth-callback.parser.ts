@@ -35,10 +35,7 @@ export function parseAuthCallback(
     const url = new URL(currentUrl);
     const redirect = new URL(redirectUrl);
 
-    if (
-      url.origin !== redirect.origin ||
-      url.pathname !== redirect.pathname
-    ) {
+    if (url.origin !== redirect.origin || url.pathname !== redirect.pathname) {
       return { kind: 'NONE' };
     }
 
@@ -47,7 +44,7 @@ export function parseAuthCallback(
       `${query}&${url.hash.slice(1)}`.replace(/[?#]/gu, '&'),
     );
 
-    if (!CALLBACK_MARKERS.some(name => callbackMarkers.has(name))) {
+    if (!CALLBACK_MARKERS.some((name) => callbackMarkers.has(name))) {
       return { kind: 'NONE' };
     }
 
@@ -55,8 +52,8 @@ export function parseAuthCallback(
     if (
       url.hash ||
       query.includes('?') ||
-      TOKEN_PARAMETERS.some(name => params.has(name)) ||
-      RESPONSE_PARAMETERS.some(name => params.getAll(name).length > 1)
+      TOKEN_PARAMETERS.some((name) => params.has(name)) ||
+      RESPONSE_PARAMETERS.some((name) => params.getAll(name).length > 1)
     ) {
       return { kind: 'INVALID' };
     }
@@ -67,16 +64,22 @@ export function parseAuthCallback(
 
     // The SDK looks for literal field names anywhere in the original URL.
     // Require its decoded values to match our query-only interpretation.
-    const matchesSdkDecoding = SDK_QUERY_PARAMETERS.every(name => {
+    const matchesSdkDecoding = SDK_QUERY_PARAMETERS.every((name) => {
       const value = params.get(name);
-      const rawValue = new RegExp(`[?&#]${name}=([^&#]*)`, 'u').exec(currentUrl)?.[1];
+      const rawValue = new RegExp(`[?&#]${name}=([^&#]*)`, 'u').exec(
+        currentUrl,
+      )?.[1];
       return rawValue === undefined
         ? value === null
         : decodeURIComponent(rawValue) === value;
     });
 
     const state = params.get('state');
-    if (!matchesSdkDecoding || !state || !TRANSACTION_STATE_PATTERN.test(state)) {
+    if (
+      !matchesSdkDecoding ||
+      !state ||
+      !TRANSACTION_STATE_PATTERN.test(state)
+    ) {
       return { kind: 'INVALID' };
     }
 

@@ -79,7 +79,7 @@ describe('ShellLayout', () => {
       new KeyboardEvent('keydown', {
         key: 'Escape',
         bubbles: true,
-      })
+      }),
     );
 
     expect(component.isSidebarOpen()).toBe(false);
@@ -125,8 +125,8 @@ describe('ShellLayout', () => {
             breakpoints: {
               '(min-width: 48.0625rem)': matches,
             },
-          }))
-        )
+          })),
+        ),
       );
 
     // Recreate the component so its constructor
@@ -154,7 +154,7 @@ describe('ShellLayout', () => {
     const focusSpy = jest.spyOn(
       // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
       component.sidebar()!,
-      'focusFirstLink'
+      'focusFirstLink',
     );
 
     component.toggleSidebar();

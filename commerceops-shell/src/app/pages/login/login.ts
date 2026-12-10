@@ -1,4 +1,3 @@
-
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,10 +8,7 @@ import {
 
 import { ActivatedRoute } from '@angular/router';
 
-import {
-  AuthFacade,
-  ReturnUrlStorageService,
-} from '@org/authentication';
+import { AuthFacade, ReturnUrlStorageService } from '@org/authentication';
 
 @Component({
   selector: 'co-login',
@@ -26,20 +22,16 @@ export class Login {
 
   private readonly route = inject(ActivatedRoute);
 
-  private readonly returnUrlStorage =
-    inject(ReturnUrlStorageService);
+  private readonly returnUrlStorage = inject(ReturnUrlStorageService);
 
   private readonly signingIn = signal(false);
 
   protected readonly loginFailed = signal(false);
 
-  protected readonly isAuthenticated =
-    this.authFacade.isAuthenticated;
+  protected readonly isAuthenticated = this.authFacade.isAuthenticated;
 
   protected readonly loginInProgress = computed(
-    () =>
-      this.signingIn() ||
-      this.authFacade.isAuthenticating(),
+    () => this.signingIn() || this.authFacade.isAuthenticating(),
   );
 
   protected readonly loginDisabled = computed(
@@ -59,10 +51,7 @@ export class Login {
     this.loginFailed.set(false);
 
     try {
-      const returnUrl =
-        this.route.snapshot.queryParamMap.get(
-          'returnUrl',
-        );
+      const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
 
       if (returnUrl !== null) {
         this.returnUrlStorage.save(returnUrl);

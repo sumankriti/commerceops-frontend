@@ -1,4 +1,3 @@
-
 import { TestBed } from '@angular/core/testing';
 import { EMPTY } from 'rxjs';
 import { AuthFacade } from './auth.facade';
@@ -40,11 +39,10 @@ describe('AuthFacade', () => {
       login: jest.fn().mockResolvedValue(undefined),
       hasValidatedCallback: jest.fn().mockReturnValue(false),
       logout: jest.fn().mockResolvedValue(undefined),
-      getAccessToken: jest.fn().mockResolvedValue(
-        'mock-access-token',
-      ),
-      refreshAccessToken: jest.fn()
-    .mockResolvedValue('mock-refreshed-access-token'),
+      getAccessToken: jest.fn().mockResolvedValue('mock-access-token'),
+      refreshAccessToken: jest
+        .fn()
+        .mockResolvedValue('mock-refreshed-access-token'),
     };
 
     TestBed.configureTestingModule({
@@ -88,9 +86,7 @@ describe('AuthFacade', () => {
   it('4. should expose the original store signal references', () => {
     expect(facade.state).toBe(store.state);
     expect(facade.status).toBe(store.status);
-    expect(facade.isAuthenticated).toBe(
-      store.isAuthenticated,
-    );
+    expect(facade.isAuthenticated).toBe(store.isAuthenticated);
     expect(facade.currentUser).toBe(store.currentUser);
     expect(facade.roles).toBe(store.roles);
     expect(facade.permissions).toBe(store.permissions);
@@ -136,14 +132,14 @@ describe('AuthFacade', () => {
 
     expect(facade.expireSession(generation)).toBe(true);
     expect(facade.hasValidatedCallback(state, generation)).toBe(false);
-    expect(facade.hasValidatedCallback(state, facade.sessionGeneration)).toBe(false);
+    expect(facade.hasValidatedCallback(state, facade.sessionGeneration)).toBe(
+      false,
+    );
     expect(strategy.hasValidatedCallback).toHaveBeenCalledTimes(1);
   });
 
   it('6. should initialize an authenticated session', async () => {
-    strategy.initialize.mockResolvedValueOnce(
-      authenticatedState,
-    );
+    strategy.initialize.mockResolvedValueOnce(authenticatedState);
 
     const result = await facade.initialize();
 
@@ -151,9 +147,7 @@ describe('AuthFacade', () => {
     expect(facade.isAuthenticated()).toBe(true);
     expect(facade.currentUser()).toEqual(mockUser);
     expect(facade.roles()).toEqual(['VIEWER']);
-    expect(facade.permissions()).toEqual([
-      'products:read',
-    ]);
+    expect(facade.permissions()).toEqual(['products:read']);
   });
 
   it('7. should preserve a controlled initialization error', async () => {
@@ -170,9 +164,7 @@ describe('AuthFacade', () => {
     });
 
     expect(facade.hasError()).toBe(true);
-    expect(facade.errorCode()).toBe(
-      'AUTH_INITIALIZATION_TIMEOUT',
-    );
+    expect(facade.errorCode()).toBe('AUTH_INITIALIZATION_TIMEOUT');
     expect(facade.isAuthenticated()).toBe(false);
   });
 
@@ -220,9 +212,7 @@ describe('AuthFacade', () => {
 
   it('11. should allow initialization retry after failure', async () => {
     strategy.initialize
-      .mockRejectedValueOnce(
-        new Error('Temporary provider failure'),
-      )
+      .mockRejectedValueOnce(new Error('Temporary provider failure'))
       .mockResolvedValueOnce(authenticatedState);
 
     await facade.initialize();
@@ -256,9 +246,7 @@ describe('AuthFacade', () => {
   // ==========================================
 
   it('25. should retrieve an access token for an authenticated user', async () => {
-    strategy.initialize.mockResolvedValueOnce(
-      authenticatedState,
-    );
+    strategy.initialize.mockResolvedValueOnce(authenticatedState);
 
     await facade.initialize();
 
@@ -278,9 +266,7 @@ describe('AuthFacade', () => {
   });
 
   it('27. should return null when the provider has no access token', async () => {
-    strategy.initialize.mockResolvedValueOnce(
-      authenticatedState,
-    );
+    strategy.initialize.mockResolvedValueOnce(authenticatedState);
 
     await facade.initialize();
 
@@ -292,15 +278,12 @@ describe('AuthFacade', () => {
     expect(strategy.getAccessToken).toHaveBeenCalledTimes(1);
   });
 
-
   // ==========================================
   // Authentication gating
   // ==========================================
 
   it('28. should block token retrieval during initialization', async () => {
-    strategy.initialize.mockResolvedValueOnce(
-      authenticatedState,
-    );
+    strategy.initialize.mockResolvedValueOnce(authenticatedState);
 
     await facade.initialize();
 
@@ -318,9 +301,7 @@ describe('AuthFacade', () => {
   });
 
   it('29. should block token retrieval during login', async () => {
-    strategy.initialize.mockResolvedValueOnce(
-      authenticatedState,
-    );
+    strategy.initialize.mockResolvedValueOnce(authenticatedState);
 
     await facade.initialize();
 
@@ -339,9 +320,7 @@ describe('AuthFacade', () => {
   });
 
   it('30. should block token retrieval during logout', async () => {
-    strategy.initialize.mockResolvedValueOnce(
-      authenticatedState,
-    );
+    strategy.initialize.mockResolvedValueOnce(authenticatedState);
 
     await facade.initialize();
 
@@ -357,9 +336,7 @@ describe('AuthFacade', () => {
   });
 
   it('31. should block token retrieval when the session has expired', async () => {
-    strategy.initialize.mockResolvedValueOnce(
-      authenticatedState,
-    );
+    strategy.initialize.mockResolvedValueOnce(authenticatedState);
 
     await facade.initialize();
 
@@ -372,29 +349,22 @@ describe('AuthFacade', () => {
     expect(strategy.getAccessToken).not.toHaveBeenCalled();
   });
 
-
   // ==========================================
   // Stale token protection
   // ==========================================
 
   it('32. should discard a token received after logout', async () => {
-    strategy.initialize.mockResolvedValueOnce(
-      authenticatedState,
-    );
+    strategy.initialize.mockResolvedValueOnce(authenticatedState);
 
     await facade.initialize();
 
     let resolveToken!: (token: string | null) => void;
 
-    const pendingToken = new Promise<string | null>(
-      (resolve) => {
-        resolveToken = resolve;
-      },
-    );
+    const pendingToken = new Promise<string | null>((resolve) => {
+      resolveToken = resolve;
+    });
 
-    strategy.getAccessToken.mockReturnValueOnce(
-      pendingToken,
-    );
+    strategy.getAccessToken.mockReturnValueOnce(pendingToken);
 
     const tokenRequest = facade.getAccessToken();
 
@@ -410,9 +380,7 @@ describe('AuthFacade', () => {
   });
 
   it('33. should discard a token received after reinitialization', async () => {
-    strategy.initialize.mockResolvedValue(
-      authenticatedState,
-    );
+    strategy.initialize.mockResolvedValue(authenticatedState);
 
     await facade.initialize();
 
@@ -436,9 +404,7 @@ describe('AuthFacade', () => {
   });
 
   it('34. should ignore obsolete token retrieval failures after logout', async () => {
-    strategy.initialize.mockResolvedValueOnce(
-      authenticatedState,
-    );
+    strategy.initialize.mockResolvedValueOnce(authenticatedState);
 
     await facade.initialize();
 
@@ -467,9 +433,7 @@ describe('AuthFacade', () => {
   // ==========================================
 
   it('35. should preserve current token retrieval failures', async () => {
-    strategy.initialize.mockResolvedValueOnce(
-      authenticatedState,
-    );
+    strategy.initialize.mockResolvedValueOnce(authenticatedState);
 
     await facade.initialize();
 
@@ -483,9 +447,7 @@ describe('AuthFacade', () => {
   });
 
   it('36. should isolate obsolete tokens from a new authenticated session', async () => {
-    strategy.initialize.mockResolvedValueOnce(
-      authenticatedState,
-    );
+    strategy.initialize.mockResolvedValueOnce(authenticatedState);
 
     await facade.initialize();
 
@@ -516,9 +478,7 @@ describe('AuthFacade', () => {
 
     await facade.initialize();
 
-    strategy.getAccessToken.mockResolvedValueOnce(
-      'new-session-token',
-    );
+    strategy.getAccessToken.mockResolvedValueOnce('new-session-token');
 
     const newToken = await facade.getAccessToken();
 
@@ -530,13 +490,9 @@ describe('AuthFacade', () => {
 
     expect(facade.currentUser()?.id).toBe('user-456');
 
-    expect(facade.roles()).toEqual([
-      'INVENTORY_MANAGER',
-    ]);
+    expect(facade.roles()).toEqual(['INVENTORY_MANAGER']);
 
-    expect(facade.permissions()).toEqual([
-      'inventory:write',
-    ]);
+    expect(facade.permissions()).toEqual(['inventory:write']);
   });
 
   // ==========================================
@@ -609,13 +565,9 @@ describe('AuthFacade', () => {
   it('18. should allow login retry after failure', async () => {
     await facade.initialize();
 
-    strategy.login.mockRejectedValueOnce(
-      new Error('Temporary login failure'),
-    );
+    strategy.login.mockRejectedValueOnce(new Error('Temporary login failure'));
 
-    await expect(facade.login()).rejects.toThrow(
-      'Temporary login failure',
-    );
+    await expect(facade.login()).rejects.toThrow('Temporary login failure');
 
     expect(facade.hasError()).toBe(true);
 
@@ -632,9 +584,7 @@ describe('AuthFacade', () => {
   // ==========================================
 
   it('19. should immediately clear authenticated state during logout', async () => {
-    strategy.initialize.mockResolvedValueOnce(
-      authenticatedState,
-    );
+    strategy.initialize.mockResolvedValueOnce(authenticatedState);
 
     await facade.initialize();
 
@@ -657,9 +607,7 @@ describe('AuthFacade', () => {
   });
 
   it('20. should share concurrent logout promises', async () => {
-    strategy.initialize.mockResolvedValueOnce(
-      authenticatedState,
-    );
+    strategy.initialize.mockResolvedValueOnce(authenticatedState);
 
     await facade.initialize();
 
@@ -677,9 +625,7 @@ describe('AuthFacade', () => {
   });
 
   it('21. should remain locally unauthenticated when provider logout fails', async () => {
-    strategy.initialize.mockResolvedValueOnce(
-      authenticatedState,
-    );
+    strategy.initialize.mockResolvedValueOnce(authenticatedState);
 
     await facade.initialize();
 
@@ -696,11 +642,8 @@ describe('AuthFacade', () => {
     expect(facade.permissions()).toEqual([]);
   });
 
-
   it('22. should block login and initialization during logout', async () => {
-    strategy.initialize.mockResolvedValueOnce(
-      authenticatedState,
-    );
+    strategy.initialize.mockResolvedValueOnce(authenticatedState);
 
     await facade.initialize();
 
@@ -719,9 +662,7 @@ describe('AuthFacade', () => {
     expect(facade.isLoggingOut()).toBe(true);
 
     try {
-      await expect(facade.login()).rejects.toThrow(
-        'AUTH_LOGOUT_IN_PROGRESS',
-      );
+      await expect(facade.login()).rejects.toThrow('AUTH_LOGOUT_IN_PROGRESS');
 
       // Logout must still be pending.
       expect(facade.isLoggingOut()).toBe(true);
@@ -748,7 +689,6 @@ describe('AuthFacade', () => {
     expect(facade.isLoading()).toBe(false);
   });
 
-
   // ==========================================
   // Stale operation protection
   // ==========================================
@@ -756,15 +696,11 @@ describe('AuthFacade', () => {
   it('23. should discard an initialization result received after logout', async () => {
     let resolveInitialization!: (state: AuthState) => void;
 
-    const pendingInitialization = new Promise<AuthState>(
-      (resolve) => {
-        resolveInitialization = resolve;
-      },
-    );
+    const pendingInitialization = new Promise<AuthState>((resolve) => {
+      resolveInitialization = resolve;
+    });
 
-    strategy.initialize.mockReturnValueOnce(
-      pendingInitialization,
-    );
+    strategy.initialize.mockReturnValueOnce(pendingInitialization);
 
     const initialization = facade.initialize();
 
@@ -793,11 +729,9 @@ describe('AuthFacade', () => {
 
     let rejectLogin!: (error: Error) => void;
 
-    const pendingLogin = new Promise<void>(
-      (_, reject) => {
-        rejectLogin = reject;
-      },
-    );
+    const pendingLogin = new Promise<void>((_, reject) => {
+      rejectLogin = reject;
+    });
 
     strategy.login.mockReturnValueOnce(pendingLogin);
 
@@ -829,9 +763,7 @@ describe('AuthFacade', () => {
   // ==========================================
 
   it('25. should retrieve an access token for an authenticated user', async () => {
-    strategy.initialize.mockResolvedValueOnce(
-      authenticatedState,
-    );
+    strategy.initialize.mockResolvedValueOnce(authenticatedState);
 
     await facade.initialize();
 
@@ -851,9 +783,7 @@ describe('AuthFacade', () => {
   });
 
   it('27. should return null when the provider has no access token', async () => {
-    strategy.initialize.mockResolvedValueOnce(
-      authenticatedState,
-    );
+    strategy.initialize.mockResolvedValueOnce(authenticatedState);
 
     await facade.initialize();
 
@@ -870,9 +800,7 @@ describe('AuthFacade', () => {
   // ==========================================
 
   it('28. should block token retrieval during initialization', async () => {
-    strategy.initialize.mockResolvedValueOnce(
-      authenticatedState,
-    );
+    strategy.initialize.mockResolvedValueOnce(authenticatedState);
 
     await facade.initialize();
 
@@ -890,9 +818,7 @@ describe('AuthFacade', () => {
   });
 
   it('29. should block token retrieval during login', async () => {
-    strategy.initialize.mockResolvedValueOnce(
-      authenticatedState,
-    );
+    strategy.initialize.mockResolvedValueOnce(authenticatedState);
 
     await facade.initialize();
 
@@ -911,9 +837,7 @@ describe('AuthFacade', () => {
   });
 
   it('30. should block token retrieval during logout', async () => {
-    strategy.initialize.mockResolvedValueOnce(
-      authenticatedState,
-    );
+    strategy.initialize.mockResolvedValueOnce(authenticatedState);
 
     await facade.initialize();
 
@@ -929,9 +853,7 @@ describe('AuthFacade', () => {
   });
 
   it('31. should block token retrieval when the session has expired', async () => {
-    strategy.initialize.mockResolvedValueOnce(
-      authenticatedState,
-    );
+    strategy.initialize.mockResolvedValueOnce(authenticatedState);
 
     await facade.initialize();
 
@@ -949,23 +871,17 @@ describe('AuthFacade', () => {
   // ==========================================
 
   it('32. should discard a token received after logout', async () => {
-    strategy.initialize.mockResolvedValueOnce(
-      authenticatedState,
-    );
+    strategy.initialize.mockResolvedValueOnce(authenticatedState);
 
     await facade.initialize();
 
     let resolveToken!: (token: string | null) => void;
 
-    const pendingToken = new Promise<string | null>(
-      (resolve) => {
-        resolveToken = resolve;
-      },
-    );
+    const pendingToken = new Promise<string | null>((resolve) => {
+      resolveToken = resolve;
+    });
 
-    strategy.getAccessToken.mockReturnValueOnce(
-      pendingToken,
-    );
+    strategy.getAccessToken.mockReturnValueOnce(pendingToken);
 
     const tokenRequest = facade.getAccessToken();
 
@@ -981,9 +897,7 @@ describe('AuthFacade', () => {
   });
 
   it('33. should discard a token received after reinitialization', async () => {
-    strategy.initialize.mockResolvedValue(
-      authenticatedState,
-    );
+    strategy.initialize.mockResolvedValue(authenticatedState);
 
     await facade.initialize();
 
@@ -1007,9 +921,7 @@ describe('AuthFacade', () => {
   });
 
   it('34. should ignore obsolete token retrieval failures after logout', async () => {
-    strategy.initialize.mockResolvedValueOnce(
-      authenticatedState,
-    );
+    strategy.initialize.mockResolvedValueOnce(authenticatedState);
 
     await facade.initialize();
 
@@ -1038,9 +950,7 @@ describe('AuthFacade', () => {
   // ==========================================
 
   it('35. should preserve current token retrieval failures', async () => {
-    strategy.initialize.mockResolvedValueOnce(
-      authenticatedState,
-    );
+    strategy.initialize.mockResolvedValueOnce(authenticatedState);
 
     await facade.initialize();
 
@@ -1054,9 +964,7 @@ describe('AuthFacade', () => {
   });
 
   it('36. should isolate obsolete tokens from a new authenticated session', async () => {
-    strategy.initialize.mockResolvedValueOnce(
-      authenticatedState,
-    );
+    strategy.initialize.mockResolvedValueOnce(authenticatedState);
 
     await facade.initialize();
 
@@ -1087,9 +995,7 @@ describe('AuthFacade', () => {
 
     await facade.initialize();
 
-    strategy.getAccessToken.mockResolvedValueOnce(
-      'new-session-token',
-    );
+    strategy.getAccessToken.mockResolvedValueOnce('new-session-token');
 
     const newToken = await facade.getAccessToken();
 
@@ -1101,559 +1007,406 @@ describe('AuthFacade', () => {
 
     expect(facade.currentUser()?.id).toBe('user-456');
 
-    expect(facade.roles()).toEqual([
-      'INVENTORY_MANAGER',
-    ]);
+    expect(facade.roles()).toEqual(['INVENTORY_MANAGER']);
 
-    expect(facade.permissions()).toEqual([
-      'inventory:write',
-    ]);
+    expect(facade.permissions()).toEqual(['inventory:write']);
   });
 
   describe('Access token renewal', () => {
-
     const refreshedToken = 'mock-refreshed-access-token';
 
     async function authenticate(): Promise<void> {
-
-      strategy.initialize.mockResolvedValue(
-        authenticatedState
-      );
+      strategy.initialize.mockResolvedValue(authenticatedState);
 
       await facade.initialize();
 
       expect(facade.isAuthenticated()).toBe(true);
-
     }
 
-
     // TEST 1
-    it('should block token renewal before initialization',
-      async () => {
+    it('should block token renewal before initialization', async () => {
+      await expect(facade.refreshAccessToken()).resolves.toBeNull();
 
-        await expect(
-          facade.refreshAccessToken()
-        ).resolves.toBeNull();
-
-        expect(
-          strategy.refreshAccessToken
-        ).not.toHaveBeenCalled();
-
+      expect(strategy.refreshAccessToken).not.toHaveBeenCalled();
     });
 
     // TEST 2
-    it('should delegate token renewal to the strategy',
-      async () => {
+    it('should delegate token renewal to the strategy', async () => {
+      await authenticate();
 
-        await authenticate();
+      await expect(facade.refreshAccessToken()).resolves.toBe(refreshedToken);
 
-        await expect(
-          facade.refreshAccessToken()
-        ).resolves.toBe(refreshedToken);
-
-        expect(
-          strategy.refreshAccessToken
-        ).toHaveBeenCalledTimes(1);
-
+      expect(strategy.refreshAccessToken).toHaveBeenCalledTimes(1);
     });
 
     // TEST 3
-    it('should block renewal for unauthenticated sessions',
-      async () => {
+    it('should block renewal for unauthenticated sessions', async () => {
+      strategy.initialize.mockResolvedValue({
+        status: 'UNAUTHENTICATED',
+      });
 
-        strategy.initialize.mockResolvedValue({
-          status: 'UNAUTHENTICATED'
-        });
+      await facade.initialize();
 
-        await facade.initialize();
+      await expect(facade.refreshAccessToken()).resolves.toBeNull();
 
-        await expect(
-          facade.refreshAccessToken()
-        ).resolves.toBeNull();
-
-        expect(
-          strategy.refreshAccessToken
-        ).not.toHaveBeenCalled();
-
+      expect(strategy.refreshAccessToken).not.toHaveBeenCalled();
     });
 
     // TEST 4
-    it('should return null when strategy cannot renew token',
-      async () => {
+    it('should return null when strategy cannot renew token', async () => {
+      await authenticate();
 
-        await authenticate();
+      strategy.refreshAccessToken.mockResolvedValueOnce(null);
 
-        strategy.refreshAccessToken.mockResolvedValueOnce(
-          null
-        );
-
-        await expect(
-          facade.refreshAccessToken()
-        ).resolves.toBeNull();
-
+      await expect(facade.refreshAccessToken()).resolves.toBeNull();
     });
 
     // TEST 5
-    it('should preserve current session renewal errors',
-      async () => {
+    it('should preserve current session renewal errors', async () => {
+      await authenticate();
 
-        await authenticate();
+      const error = new Error('Token renewal failed');
 
-        const error = new Error('Token renewal failed');
+      strategy.refreshAccessToken.mockRejectedValueOnce(error);
 
-        strategy.refreshAccessToken.mockRejectedValueOnce(
-          error
-        );
-
-        await expect(
-          facade.refreshAccessToken()
-        ).rejects.toBe(error);
-
+      await expect(facade.refreshAccessToken()).rejects.toBe(error);
     });
 
     // TEST 6
-    it('should block renewal during initialization',
-      async () => {
+    it('should block renewal during initialization', async () => {
+      let resolveInitialization!: (state: AuthState) => void;
 
-        let resolveInitialization!:
-          (state: AuthState) => void;
+      strategy.initialize.mockReturnValueOnce(
+        new Promise<AuthState>((resolve) => {
+          resolveInitialization = resolve;
+        }),
+      );
 
-          strategy.initialize.mockReturnValueOnce(
-          new Promise<AuthState>(resolve => {
-            resolveInitialization = resolve;
-          })
-        );
+      const initialization = facade.initialize();
 
-        const initialization = facade.initialize();
+      try {
+        await expect(facade.refreshAccessToken()).resolves.toBeNull();
 
-        try {
+        expect(strategy.refreshAccessToken).not.toHaveBeenCalled();
+      } finally {
+        resolveInitialization({
+          status: 'AUTHENTICATED',
+          user: mockUser,
+        });
 
-          await expect(
-            facade.refreshAccessToken()
-          ).resolves.toBeNull();
-
-          expect(
-            strategy.refreshAccessToken
-          ).not.toHaveBeenCalled();
-
-        } finally {
-
-          resolveInitialization({
-            status: 'AUTHENTICATED',
-            user: mockUser
-          });
-
-          await initialization;
-
-        }
-
+        await initialization;
+      }
     });
 
     // TEST 7
-    it('should block renewal during login',
-      async () => {
+    it('should block renewal during login', async () => {
+      await authenticate();
 
-        await authenticate();
+      let resolveLogin!: () => void;
 
-        let resolveLogin!: () => void;
+      strategy.login.mockReturnValueOnce(
+        new Promise<void>((resolve) => {
+          resolveLogin = resolve;
+        }),
+      );
 
-        strategy.login.mockReturnValueOnce(
-          new Promise<void>(resolve => {
-            resolveLogin = resolve;
-          })
-        );
+      const login = facade.login();
 
-        const login = facade.login();
+      try {
+        await expect(facade.refreshAccessToken()).resolves.toBeNull();
 
-        try {
+        expect(strategy.refreshAccessToken).not.toHaveBeenCalled();
+      } finally {
+        resolveLogin();
 
-          await expect(
-            facade.refreshAccessToken()
-          ).resolves.toBeNull();
-
-          expect(
-            strategy.refreshAccessToken
-          ).not.toHaveBeenCalled();
-
-        } finally {
-
-          resolveLogin();
-
-          await login;
-
-        }
-
+        await login;
+      }
     });
 
     // TEST 8
-    it('should block renewal during logout',
-      async () => {
+    it('should block renewal during logout', async () => {
+      await authenticate();
 
-        await authenticate();
+      let resolveLogout!: () => void;
 
-        let resolveLogout!: () => void;
+      strategy.logout.mockReturnValueOnce(
+        new Promise<void>((resolve) => {
+          resolveLogout = resolve;
+        }),
+      );
 
-        strategy.logout.mockReturnValueOnce(
-          new Promise<void>(resolve => {
-            resolveLogout = resolve;
-          })
-        );
+      const logout = facade.logout();
 
-        const logout = facade.logout();
+      try {
+        await expect(facade.refreshAccessToken()).resolves.toBeNull();
 
-        try {
+        expect(strategy.refreshAccessToken).not.toHaveBeenCalled();
+      } finally {
+        resolveLogout();
 
-          await expect(
-            facade.refreshAccessToken()
-          ).resolves.toBeNull();
-
-          expect(
-            strategy.refreshAccessToken
-          ).not.toHaveBeenCalled();
-
-        } finally {
-
-          resolveLogout();
-
-          await logout;
-
-        }
-
+        await logout;
+      }
     });
 
     // TEST 9
-    it('should discard a pending renewal result after logout',
-      async () => {
+    it('should discard a pending renewal result after logout', async () => {
+      await authenticate();
 
-        await authenticate();
+      let resolveRefresh!: (token: string | null) => void;
 
-        let resolveRefresh!:
-          (token: string | null) => void;
+      strategy.refreshAccessToken.mockReturnValueOnce(
+        new Promise<string | null>((resolve) => {
+          resolveRefresh = resolve;
+        }),
+      );
 
-          strategy.refreshAccessToken.mockReturnValueOnce(
-          new Promise<string | null>(resolve => {
-            resolveRefresh = resolve;
-          })
-        );
+      const renewal = facade.refreshAccessToken();
 
-        const renewal = facade.refreshAccessToken();
+      await facade.logout();
 
-        await facade.logout();
+      resolveRefresh('stale-access-token');
 
-        resolveRefresh('stale-access-token');
+      await expect(renewal).resolves.toBeNull();
 
-        await expect(renewal).resolves.toBeNull();
-
-        expect(facade.isAuthenticated()).toBe(false);
-
+      expect(facade.isAuthenticated()).toBe(false);
     });
 
     // TEST 10
-    it('should discard a pending renewal error after logout',
-      async () => {
+    it('should discard a pending renewal error after logout', async () => {
+      await authenticate();
 
-        await authenticate();
+      let rejectRefresh!: (reason: unknown) => void;
 
-        let rejectRefresh!:
-          (reason: unknown) => void;
+      strategy.refreshAccessToken.mockReturnValueOnce(
+        new Promise<string | null>((_, reject) => {
+          rejectRefresh = reject;
+        }),
+      );
 
-          strategy.refreshAccessToken.mockReturnValueOnce(
-          new Promise<string | null>((_, reject) => {
-            rejectRefresh = reject;
-          })
-        );
+      const renewal = facade.refreshAccessToken();
 
-        const renewal = facade.refreshAccessToken();
+      await facade.logout();
 
-        await facade.logout();
+      rejectRefresh(new Error('Obsolete renewal failed'));
 
-        rejectRefresh(
-          new Error('Obsolete renewal failed')
-        );
-
-        await expect(renewal).resolves.toBeNull();
-
+      await expect(renewal).resolves.toBeNull();
     });
 
     // TEST 11
-    it('should discard renewal from an obsolete session generation',
-      async () => {
+    it('should discard renewal from an obsolete session generation', async () => {
+      await authenticate();
 
-        await authenticate();
+      let resolveRefresh!: (token: string | null) => void;
 
-        let resolveRefresh!:
-          (token: string | null) => void;
+      strategy.refreshAccessToken.mockReturnValueOnce(
+        new Promise<string | null>((resolve) => {
+          resolveRefresh = resolve;
+        }),
+      );
 
-          strategy.refreshAccessToken.mockReturnValueOnce(
-          new Promise<string | null>(resolve => {
-            resolveRefresh = resolve;
-          })
-        );
+      const renewal = facade.refreshAccessToken();
 
-        const renewal = facade.refreshAccessToken();
+      await authenticate();
 
-        await authenticate();
+      resolveRefresh('obsolete-access-token');
 
-        resolveRefresh('obsolete-access-token');
+      await expect(renewal).resolves.toBeNull();
 
-        await expect(renewal).resolves.toBeNull();
-
-        expect(facade.isAuthenticated()).toBe(true);
-
+      expect(facade.isAuthenticated()).toBe(true);
     });
 
     // TEST 12
-    it('should allow renewal for a newly authenticated session',
-      async () => {
+    it('should allow renewal for a newly authenticated session', async () => {
+      await authenticate();
 
-        await authenticate();
+      let resolveRefresh!: (token: string | null) => void;
 
-        let resolveRefresh!:
-          (token: string | null) => void;
+      strategy.refreshAccessToken.mockReturnValueOnce(
+        new Promise<string | null>((resolve) => {
+          resolveRefresh = resolve;
+        }),
+      );
 
-          strategy.refreshAccessToken.mockReturnValueOnce(
-          new Promise<string | null>(resolve => {
-            resolveRefresh = resolve;
-          })
-        );
+      const oldRenewal = facade.refreshAccessToken();
 
-        const oldRenewal = facade.refreshAccessToken();
+      await authenticate();
 
-        await authenticate();
+      resolveRefresh('obsolete-access-token');
 
-        resolveRefresh('obsolete-access-token');
+      await expect(oldRenewal).resolves.toBeNull();
 
-        await expect(oldRenewal).resolves.toBeNull();
+      await expect(facade.refreshAccessToken()).resolves.toBe(refreshedToken);
 
-        await expect(
-          facade.refreshAccessToken()
-        ).resolves.toBe(refreshedToken);
-
-        expect(
-          strategy.refreshAccessToken
-        ).toHaveBeenCalledTimes(2);
-
+      expect(strategy.refreshAccessToken).toHaveBeenCalledTimes(2);
     });
-
   });
   describe('Session expiration', () => {
-
     async function authenticate(): Promise<void> {
-      strategy.initialize.mockResolvedValue(
-        authenticatedState,
-      );
+      strategy.initialize.mockResolvedValue(authenticatedState);
 
       await facade.initialize();
     }
 
-    it('should expire the current authenticated session',
-      async () => {
+    it('should expire the current authenticated session', async () => {
+      await authenticate();
 
-        await authenticate();
+      expect(facade.expireSession(facade.sessionGeneration)).toBe(true);
 
-        expect(
-          facade.expireSession(facade.sessionGeneration),
-        ).toBe(true);
+      expect(facade.status()).toBe('SESSION_EXPIRED');
+      expect(facade.isSessionExpired()).toBe(true);
+      expect(facade.isAuthenticated()).toBe(false);
+    });
 
-        expect(facade.status()).toBe('SESSION_EXPIRED');
-        expect(facade.isSessionExpired()).toBe(true);
-        expect(facade.isAuthenticated()).toBe(false);
-      });
+    it('should increment session generation', async () => {
+      await authenticate();
 
-    it('should increment session generation',
-      async () => {
+      const generation = facade.sessionGeneration;
 
-        await authenticate();
+      facade.expireSession(generation);
 
-        const generation = facade.sessionGeneration;
+      expect(facade.sessionGeneration).toBe(generation + 1);
+    });
 
-        facade.expireSession(generation);
+    it('should reject stale session expiration', async () => {
+      await authenticate();
 
-        expect(facade.sessionGeneration)
-          .toBe(generation + 1);
-      });
+      const generation = facade.sessionGeneration;
 
-    it('should reject stale session expiration',
-      async () => {
+      await authenticate();
 
-        await authenticate();
+      expect(facade.expireSession(generation)).toBe(false);
 
-        const generation = facade.sessionGeneration;
+      expect(facade.isAuthenticated()).toBe(true);
+    });
 
-        await authenticate();
+    it('should reject expiration when unauthenticated', async () => {
+      await facade.initialize();
 
-        expect(facade.expireSession(generation))
-          .toBe(false);
+      expect(facade.expireSession(facade.sessionGeneration)).toBe(false);
+    });
 
-        expect(facade.isAuthenticated()).toBe(true);
-      });
+    it('should reject duplicate expiration', async () => {
+      await authenticate();
 
-    it('should reject expiration when unauthenticated',
-      async () => {
+      const generation = facade.sessionGeneration;
 
-        await facade.initialize();
+      expect(facade.expireSession(generation)).toBe(true);
 
-        expect(
-          facade.expireSession(facade.sessionGeneration),
-        ).toBe(false);
-      });
+      expect(facade.expireSession(generation)).toBe(false);
 
-    it('should reject duplicate expiration',
-      async () => {
+      expect(facade.sessionGeneration).toBe(generation + 1);
+    });
 
-        await authenticate();
+    it('should reject expiration during logout', async () => {
+      await authenticate();
 
-        const generation = facade.sessionGeneration;
+      const logout = facade.logout();
 
-        expect(facade.expireSession(generation))
-          .toBe(true);
+      expect(facade.expireSession(facade.sessionGeneration)).toBe(false);
 
-        expect(facade.expireSession(generation))
-          .toBe(false);
+      await logout;
+    });
 
-        expect(facade.sessionGeneration)
-          .toBe(generation + 1);
-      });
+    it('should reject expiration during initialization', async () => {
+      await authenticate();
 
-    it('should reject expiration during logout',
-      async () => {
+      const initialization = facade.initialize();
 
-        await authenticate();
+      expect(facade.expireSession(facade.sessionGeneration)).toBe(false);
 
-        const logout = facade.logout();
+      await initialization;
+    });
 
-        expect(
-          facade.expireSession(facade.sessionGeneration),
-        ).toBe(false);
+    it('should reject expiration during login', async () => {
+      await authenticate();
 
-        await logout;
-      });
+      const login = facade.login();
 
-    it('should reject expiration during initialization',
-      async () => {
+      expect(facade.expireSession(facade.sessionGeneration)).toBe(false);
 
-        await authenticate();
+      await login;
+    });
 
-        const initialization = facade.initialize();
+    it('should block token retrieval after expiration', async () => {
+      await authenticate();
 
-        expect(
-          facade.expireSession(facade.sessionGeneration),
-        ).toBe(false);
+      facade.expireSession(facade.sessionGeneration);
 
-        await initialization;
-      });
+      await expect(facade.getAccessToken()).resolves.toBeNull();
 
-    it('should reject expiration during login',
-      async () => {
+      expect(strategy.getAccessToken).not.toHaveBeenCalled();
+    });
 
-        await authenticate();
+    it('should block token renewal after expiration', async () => {
+      await authenticate();
 
-        const login = facade.login();
+      facade.expireSession(facade.sessionGeneration);
 
-        expect(
-          facade.expireSession(facade.sessionGeneration),
-        ).toBe(false);
+      await expect(facade.refreshAccessToken()).resolves.toBeNull();
 
-        await login;
-      });
+      expect(strategy.refreshAccessToken).not.toHaveBeenCalled();
+    });
 
-    it('should block token retrieval after expiration',
-      async () => {
+    it('should discard pending access token results', async () => {
+      await authenticate();
 
-        await authenticate();
+      let resolveToken!: (token: string) => void;
 
-        facade.expireSession(facade.sessionGeneration);
+      strategy.getAccessToken.mockReturnValueOnce(
+        new Promise<string>((resolve) => {
+          resolveToken = resolve;
+        }),
+      );
 
-        await expect(facade.getAccessToken())
-          .resolves.toBeNull();
+      const pendingToken = facade.getAccessToken();
 
-        expect(strategy.getAccessToken)
-          .not.toHaveBeenCalled();
-      });
+      facade.expireSession(facade.sessionGeneration);
 
-    it('should block token renewal after expiration',
-      async () => {
+      resolveToken('obsolete-token');
 
-        await authenticate();
+      await expect(pendingToken).resolves.toBeNull();
+    });
 
-        facade.expireSession(facade.sessionGeneration);
+    it('should discard pending renewal results', async () => {
+      await authenticate();
 
-        await expect(facade.refreshAccessToken())
-          .resolves.toBeNull();
+      let resolveToken!: (token: string) => void;
 
-        expect(strategy.refreshAccessToken)
-          .not.toHaveBeenCalled();
-      });
+      strategy.refreshAccessToken.mockReturnValueOnce(
+        new Promise<string>((resolve) => {
+          resolveToken = resolve;
+        }),
+      );
 
-    it('should discard pending access token results',
-      async () => {
+      const pendingRenewal = facade.refreshAccessToken();
 
-        await authenticate();
+      facade.expireSession(facade.sessionGeneration);
 
-        let resolveToken!: (token: string) => void;
+      resolveToken('obsolete-renewed-token');
 
-        strategy.getAccessToken.mockReturnValueOnce(
-          new Promise<string>(resolve => {
-            resolveToken = resolve;
-          }),
-        );
+      await expect(pendingRenewal).resolves.toBeNull();
+    });
 
-        const pendingToken = facade.getAccessToken();
+    it('should clear user roles and permissions', async () => {
+      await authenticate();
 
-        facade.expireSession(facade.sessionGeneration);
+      facade.expireSession(facade.sessionGeneration);
 
-        resolveToken('obsolete-token');
+      expect(facade.currentUser()).toBeNull();
+      expect(facade.roles()).toEqual([]);
+      expect(facade.permissions()).toEqual([]);
+    });
 
-        await expect(pendingToken).resolves.toBeNull();
-      });
+    it('should allow login after session expiration', async () => {
+      await authenticate();
 
-    it('should discard pending renewal results',
-      async () => {
+      facade.expireSession(facade.sessionGeneration);
 
-        await authenticate();
+      await facade.login();
 
-        let resolveToken!: (token: string) => void;
+      expect(strategy.login).toHaveBeenCalledTimes(1);
 
-        strategy.refreshAccessToken.mockReturnValueOnce(
-          new Promise<string>(resolve => {
-            resolveToken = resolve;
-          }),
-        );
-
-        const pendingRenewal =
-          facade.refreshAccessToken();
-
-        facade.expireSession(facade.sessionGeneration);
-
-        resolveToken('obsolete-renewed-token');
-
-        await expect(pendingRenewal).resolves.toBeNull();
-      });
-
-    it('should clear user roles and permissions',
-      async () => {
-
-        await authenticate();
-
-        facade.expireSession(facade.sessionGeneration);
-
-        expect(facade.currentUser()).toBeNull();
-        expect(facade.roles()).toEqual([]);
-        expect(facade.permissions()).toEqual([]);
-      });
-
-    it('should allow login after session expiration',
-      async () => {
-
-        await authenticate();
-
-        facade.expireSession(facade.sessionGeneration);
-
-        await facade.login();
-
-        expect(strategy.login).toHaveBeenCalledTimes(1);
-
-        expect(facade.status()).toBe('AUTHENTICATING');
-      });
+      expect(facade.status()).toBe('AUTHENTICATING');
+    });
   });
 });
