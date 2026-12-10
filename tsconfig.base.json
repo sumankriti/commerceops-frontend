@@ -20,7 +20,9 @@
     "noUncheckedSideEffectImports": false,
     "types": ["*"],
     "paths": {
-      "@org/observability": ["./shared/observability/src/index.ts"]
+      "@org/observability": ["./shared/observability/src/index.ts"],
+      "@org/authentication": ["./shared/authentication/src/index.ts"],
+      "@org/http-infrastructure": ["./shared/http-infrastructure/src/index.ts"]
     }
   }
 }

@@ -1,0 +1,24 @@
+<div class="notification-region" aria-live="polite" aria-atomic="true">
+  @if (notification(); as current) {
+
+  <div class="notification">
+    <span class="notification__icon" aria-hidden="true"> ! </span>
+
+    <div class="notification__content">
+      <strong class="notification__title"> Request failed </strong>
+
+      <p class="notification__message">{{ current.event.error.message }}</p>
+    </div>
+
+    <button
+      type="button"
+      class="notification__close"
+      aria-label="Dismiss notification"
+      (click)="dismiss()"
+    >
+      &times;
+    </button>
+  </div>
+
+  }
+</div>

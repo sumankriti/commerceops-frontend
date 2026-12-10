@@ -2,7 +2,8 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "outDir": "../dist/out-tsc",
-    "types": []
+    "types": [],
+    "rootDir": ".."
   },
   "include": ["src/**/*.ts"],
   "exclude": [
@@ -11,5 +12,13 @@
     "jest.config.ts",
     "jest.config.cts",
     "src/test-setup.ts"
+  ],
+  "references": [
+    {
+      "path": "../shared/http-infrastructure"
+    },
+    {
+      "path": "../shared/authentication"
+    }
   ]
 }

@@ -1,12 +1,38 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
+import { signal } from '@angular/core';
+import { AuthFacade } from '@org/authentication';
+import { AuthNavigationCoordinator } from './core/auth/auth-navigation-coordinator/auth-navigation-coordinator';
 
 describe('App', () => {
+  const mockAuthFacade = {
+    status: signal('UNAUTHENTICATED'),
+
+    isSessionExpired: signal(false),
+
+    isAuthenticating: signal(false),
+
+    login: jest.fn().mockResolvedValue(undefined),
+  };
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        {
+          provide: AuthFacade,
+          useValue: mockAuthFacade,
+        },
+        {
+          provide: AuthNavigationCoordinator,
+          useValue: {
+            initialize: jest.fn().mockResolvedValue(undefined),
+
+            navigateAfterBootstrap: jest.fn().mockResolvedValue(undefined),
+          },
+        },
+      ],
     }).compileComponents();
   });
 
