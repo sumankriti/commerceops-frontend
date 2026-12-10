@@ -1,11 +1,13 @@
 import { TestBed } from '@angular/core/testing';
-import { OidcSecurityService } from 'angular-auth-oidc-client';
+import { DOCUMENT } from '@angular/core';
+import { EventTypes, OidcSecurityService, PublicEventsService, ValidationResult } from 'angular-auth-oidc-client';
 import {
   of,
   throwError,
   NEVER,
   TimeoutError,
   Subject,
+  ReplaySubject,
   Observable,
   finalize,
   EMPTY,
@@ -18,10 +20,13 @@ import type { OidcAuthConfig } from '../contracts/auth-config';
 import { AUTH_TIMEOUT } from '../constants/auth-timeout.constants';
 // ADD THIS
 import { AuthLogoutError } from '../errors/auth-logout.error';
+import { AuthLifecycleEvent } from '../contracts/auth-lifecycle-event';
+
 
 describe('OidcAuthStrategy', () => {
 
   let strategy: OidcAuthStrategy;
+  let documentMock: { location: { href: string } };
   const config: OidcAuthConfig = {
     tenantId: 'customer-a',
     provider: 'OIDC',
@@ -73,14 +78,25 @@ describe('OidcAuthStrategy', () => {
 
   const oidcMock = {
     checkAuth: jest.fn(),
+    getAuthenticationResult: jest.fn(),
     getPayloadFromIdToken: jest.fn(),
     getPayloadFromAccessToken: jest.fn(),
     authorize: jest.fn(),
     logoff: jest.fn(),
     logoffLocal: jest.fn(),
-    getAccessToken: jest.fn()
+    getAccessToken: jest.fn(),
+    forceRefreshSession: jest.fn(),
+    setState: jest.fn(),
+    getState: jest.fn(),
+    get stsCallback$() {
+      return sdkCallback$.asObservable();
+    },
   };
-
+  let sdkCallback$: Subject<void>;
+  let sdkEvents$: Subject<{
+    type: EventTypes;
+    value?: unknown;
+  }>;
   // ==========================================
   // COMMON TEST SETUP
   // ==========================================
@@ -88,6 +104,10 @@ describe('OidcAuthStrategy', () => {
   beforeEach(() => {
 
     jest.resetAllMocks();
+
+    documentMock = { location: { href: config.postLogoutRedirectUri } };
+    oidcMock.setState.mockReturnValue(of(true));
+    oidcMock.getState.mockReturnValue(of(null));
 
     oidcMock.checkAuth.mockReturnValue(
       of(loginResponse)
@@ -108,10 +128,19 @@ describe('OidcAuthStrategy', () => {
     oidcMock.getAccessToken.mockReturnValue(
       of('mock-access-token')
     );
+    oidcMock.forceRefreshSession.mockReturnValue(
+      of({ ...loginResponse, accessToken: 'refreshed-access-token' })
+    );
+    sdkCallback$ = new Subject<void>();
+    sdkEvents$ = new ReplaySubject<{
+      type: EventTypes;
+      value?: unknown;
+    }>(1);
 
     TestBed.configureTestingModule({
       providers: [
         OidcAuthStrategy,
+        { provide: DOCUMENT, useValue: documentMock },
 
         {
           provide: AUTH_CONFIG,
@@ -121,12 +150,239 @@ describe('OidcAuthStrategy', () => {
         {
           provide: OidcSecurityService,
           useValue: oidcMock
+        },
+        {
+          provide: PublicEventsService,
+          useValue: {
+            registerForEvents: jest.fn()
+              .mockReturnValue(sdkEvents$.asObservable())
+          }
         }
       ]
     });
 
     strategy = TestBed.inject(OidcAuthStrategy);
 
+  });
+
+  describe('callback evidence', () => {
+    const state = 'a'.repeat(64);
+    const callbackUrl = `${config.redirectUrl}?code=test-code&state=${state}`;
+
+    function emitSdkValidation(overrides: { isRenewProcess?: boolean; configId?: string } = {}): void {
+      sdkEvents$.next({
+        type: EventTypes.NewAuthenticationResult,
+        value: {
+          isAuthenticated: true,
+          validationResult: ValidationResult.Ok,
+          isRenewProcess: false,
+          configId: loginResponse.configId,
+          ...overrides,
+        },
+      });
+    }
+
+    function prepareSuccessfulCallback(): void {
+      documentMock.location.href = callbackUrl;
+      oidcMock.getState.mockReturnValue(of(state));
+      oidcMock.getAuthenticationResult.mockReturnValue(of({ state }));
+      oidcMock.checkAuth.mockImplementationOnce(() => {
+        emitSdkValidation();
+        sdkCallback$.next();
+        return of(loginResponse);
+      });
+    }
+
+    it('records successful callback evidence for the matching registered state', async () => {
+      prepareSuccessfulCallback();
+
+      expect(await strategy.initialize()).toMatchObject({ status: 'AUTHENTICATED' });
+      expect(oidcMock.checkAuth).toHaveBeenCalledWith(callbackUrl);
+      expect(oidcMock.getAuthenticationResult).toHaveBeenCalledWith(loginResponse.configId);
+      expect(strategy.hasValidatedCallback(state)).toBe(true);
+      expect(strategy.hasValidatedCallback('b'.repeat(64))).toBe(false);
+    });
+
+    it.each([
+      ['mismatched', 'b'.repeat(64)],
+      ['missing', null],
+    ])('rejects a callback with %s registered state before calling the SDK', async (_, registeredState) => {
+      documentMock.location.href = callbackUrl;
+      oidcMock.getState.mockReturnValue(of(registeredState));
+
+      expect(await strategy.initialize()).toMatchObject({ status: 'ERROR' });
+      expect(oidcMock.checkAuth).not.toHaveBeenCalled();
+      expect(strategy.hasValidatedCallback(state)).toBe(false);
+    });
+
+    it('rejects malformed callbacks before reading transaction state', async () => {
+      documentMock.location.href = `${callbackUrl}&code=duplicate`;
+
+      expect(await strategy.initialize()).toMatchObject({ status: 'ERROR' });
+      expect(oidcMock.getState).not.toHaveBeenCalled();
+      expect(oidcMock.checkAuth).not.toHaveBeenCalled();
+      expect(strategy.hasValidatedCallback(state)).toBe(false);
+    });
+
+    it('does not record evidence after a failed token exchange', async () => {
+      documentMock.location.href = callbackUrl;
+      oidcMock.getState.mockReturnValue(of(state));
+      oidcMock.checkAuth.mockReturnValue(of({
+        ...loginResponse,
+        isAuthenticated: false,
+        errorMessage: 'token exchange failed',
+      }));
+
+      expect(await strategy.initialize()).toEqual({
+        status: 'ERROR',
+        errorCode: 'OIDC_AUTHENTICATION_FAILED',
+      });
+      expect(strategy.hasValidatedCallback(state)).toBe(false);
+    });
+
+    it('restores an existing session without creating callback evidence', async () => {
+      expect(await strategy.initialize()).toMatchObject({ status: 'AUTHENTICATED' });
+      expect(oidcMock.getState).not.toHaveBeenCalled();
+      expect(oidcMock.getAuthenticationResult).not.toHaveBeenCalled();
+      expect(strategy.hasValidatedCallback(state)).toBe(false);
+    });
+
+    it('keeps callback parameters on another route out of the SDK session check', async () => {
+      documentMock.location.href = `http://localhost:4200/orders?code=test-code&state=${state}`;
+
+      expect(await strategy.initialize()).toMatchObject({ status: 'AUTHENTICATED' });
+      expect(oidcMock.checkAuth).toHaveBeenCalledWith('http://localhost:4200/');
+      expect(oidcMock.getState).not.toHaveBeenCalled();
+      expect(oidcMock.getAuthenticationResult).not.toHaveBeenCalled();
+      expect(strategy.hasValidatedCallback(state)).toBe(false);
+    });
+
+    it.each([
+      ['stale', { state: 'b'.repeat(64) }],
+      ['missing', {}],
+    ])('rejects a callback when the SDK reports %s exchange state', async (_, authResult) => {
+      prepareSuccessfulCallback();
+      oidcMock.getAuthenticationResult.mockReturnValue(of(authResult));
+
+      expect(await strategy.initialize()).toEqual({
+        status: 'ERROR',
+        errorCode: 'OIDC_AUTHENTICATION_FAILED',
+      });
+      expect(oidcMock.getPayloadFromIdToken).not.toHaveBeenCalled();
+      expect(strategy.hasValidatedCallback(state)).toBe(false);
+    });
+
+    it('rejects cached authentication and ignores stale, renewal and other-config events', async () => {
+      documentMock.location.href = callbackUrl;
+      oidcMock.getState.mockReturnValue(of(state));
+      emitSdkValidation();
+      oidcMock.checkAuth.mockImplementationOnce(() => {
+        emitSdkValidation({ isRenewProcess: true });
+        emitSdkValidation({ configId: 'another-config' });
+        sdkCallback$.next();
+        return of(loginResponse);
+      });
+
+      expect(await strategy.initialize()).toMatchObject({ status: 'ERROR' });
+      expect(strategy.hasValidatedCallback(state)).toBe(false);
+    });
+
+    it('requires SDK callback completion alongside a live validation event', async () => {
+      documentMock.location.href = callbackUrl;
+      oidcMock.getState.mockReturnValue(of(state));
+      oidcMock.checkAuth.mockImplementationOnce(() => {
+        emitSdkValidation();
+        return of(loginResponse);
+      });
+
+      expect(await strategy.initialize()).toMatchObject({ status: 'ERROR' });
+      expect(strategy.hasValidatedCallback(state)).toBe(false);
+    });
+
+    it('ignores validation received after the SDK callback completed', async () => {
+      documentMock.location.href = callbackUrl;
+      oidcMock.getState.mockReturnValue(of(state));
+      oidcMock.checkAuth.mockImplementationOnce(() => {
+        sdkCallback$.next();
+        emitSdkValidation();
+        return of(loginResponse);
+      });
+
+      expect(await strategy.initialize()).toEqual({
+        status: 'ERROR',
+        errorCode: 'OIDC_AUTHENTICATION_FAILED',
+      });
+      expect(oidcMock.getAuthenticationResult).not.toHaveBeenCalled();
+      expect(strategy.hasValidatedCallback(state)).toBe(false);
+    });
+
+    it('cancels transaction verification on logout', async () => {
+      documentMock.location.href = callbackUrl;
+      const registeredState$ = new Subject<string>();
+      const onFinalize = jest.fn();
+      oidcMock.getState.mockReturnValue(registeredState$.pipe(finalize(onFinalize)));
+      const initialization = strategy.initialize();
+
+      await strategy.logout();
+      registeredState$.next(state);
+
+      expect(await initialization).toEqual({ status: 'UNAUTHENTICATED' });
+      expect(onFinalize).toHaveBeenCalledTimes(1);
+      expect(oidcMock.checkAuth).not.toHaveBeenCalled();
+      expect(strategy.hasValidatedCallback(state)).toBe(false);
+    });
+
+    it('discards callback processing and validation on logout', async () => {
+      documentMock.location.href = callbackUrl;
+      oidcMock.getState.mockReturnValue(of(state));
+      const response$ = new Subject<typeof loginResponse>();
+      const onFinalize = jest.fn();
+      oidcMock.checkAuth.mockReturnValue(response$.pipe(finalize(onFinalize)));
+      const initialization = strategy.initialize();
+      await Promise.resolve();
+      expect(oidcMock.checkAuth).toHaveBeenCalledWith(callbackUrl);
+      emitSdkValidation();
+      sdkCallback$.next();
+
+      await strategy.logout();
+      response$.next(loginResponse);
+
+      expect(await initialization).toEqual({ status: 'UNAUTHENTICATED' });
+      expect(onFinalize).toHaveBeenCalledTimes(1);
+      expect(strategy.hasValidatedCallback(state)).toBe(false);
+    });
+
+    it('invalidates callback evidence when an ordinary session replaces it', async () => {
+      prepareSuccessfulCallback();
+      await strategy.initialize();
+      expect(strategy.hasValidatedCallback(state)).toBe(true);
+      documentMock.location.href = config.postLogoutRedirectUri;
+
+      expect(await strategy.initialize()).toMatchObject({ status: 'AUTHENTICATED' });
+      expect(strategy.hasValidatedCallback(state)).toBe(false);
+    });
+
+    it('cancels exchange-state verification when logout changes the session', async () => {
+      prepareSuccessfulCallback();
+      const authResult$ = new Subject<{ state: string }>();
+      const onFinalize = jest.fn();
+      const readStarted = new Promise<void>(resolve => {
+        oidcMock.getAuthenticationResult.mockImplementation(() => {
+          resolve();
+          return authResult$.pipe(finalize(onFinalize));
+        });
+      });
+
+      const initialization = strategy.initialize();
+      await readStarted;
+      await strategy.logout();
+      authResult$.next({ state });
+
+      expect(await initialization).toEqual({ status: 'UNAUTHENTICATED' });
+      expect(onFinalize).toHaveBeenCalledTimes(1);
+      expect(oidcMock.getPayloadFromIdToken).not.toHaveBeenCalled();
+      expect(strategy.hasValidatedCallback(state)).toBe(false);
+    });
   });
 
   // ==========================================
@@ -3085,14 +3341,10 @@ it('should prevent duplicate authorization during synchronous login reentry',
       nestedLogin = strategy.login();
     });
 
-    const outerLogin = strategy.login();
+    await strategy.login();
 
     expect(nestedLogin).toBeDefined();
-
-    await Promise.all([
-      outerLogin,
-      nestedLogin
-    ]);
+    await nestedLogin;
 
     expect(
       oidcMock.authorize
@@ -3226,6 +3478,356 @@ it('should release login ownership when logout supersedes login',
 });
   });
 
+describe('Authentication lifecycle events', () => {
+
+  it('should publish TOKEN_RENEWAL_STARTED when SDK starts renewal', () => {
+    const events: AuthLifecycleEvent[] = [];
+
+    const subscription = strategy.lifecycleEvents$
+      .subscribe(event => events.push(event));
+
+    sdkEvents$.next({
+      type: EventTypes.SilentRenewStarted
+    });
+
+    expect(events).toEqual([
+      { type: 'TOKEN_RENEWAL_STARTED' }
+    ]);
+
+    subscription.unsubscribe();
+  });
+
+  it('should publish TOKEN_RENEWAL_FAILED when SDK renewal fails', () => {
+    const events: AuthLifecycleEvent[] = [];
+
+    const subscription = strategy.lifecycleEvents$
+      .subscribe(event => events.push(event));
+
+    sdkEvents$.next({
+      type: EventTypes.SilentRenewFailed
+    });
+
+    expect(events).toEqual([
+      { type: 'TOKEN_RENEWAL_FAILED' }
+    ]);
+
+    subscription.unsubscribe();
+  });
+
+  it('should publish ACCESS_TOKEN_EXPIRED when SDK reports token expiration', () => {
+    const events: AuthLifecycleEvent[] = [];
+
+    const subscription = strategy.lifecycleEvents$
+      .subscribe(event => events.push(event));
+
+    sdkEvents$.next({
+      type: EventTypes.TokenExpired
+    });
+
+    expect(events).toEqual([
+      { type: 'ACCESS_TOKEN_EXPIRED' }
+    ]);
+
+    subscription.unsubscribe();
+  });
+
+  it('should not classify every authentication result as token renewal', () => {
+    const events: AuthLifecycleEvent[] = [];
+
+    const subscription = strategy.lifecycleEvents$
+      .subscribe(event => events.push(event));
+
+    sdkEvents$.next({
+      type: EventTypes.NewAuthenticationResult
+    });
+
+    expect(events).toEqual([]);
+
+    subscription.unsubscribe();
+  });
+
+  it('should preserve lifecycle event emission order', () => {
+    const events: AuthLifecycleEvent[] = [];
+
+    const subscription = strategy.lifecycleEvents$
+      .subscribe(event => events.push(event));
+
+    sdkEvents$.next({
+      type: EventTypes.SilentRenewStarted
+    });
+
+    sdkEvents$.next({
+      type: EventTypes.SilentRenewFailed
+    });
+
+    sdkEvents$.next({
+      type: EventTypes.TokenExpired
+    });
+
+    expect(events).toEqual([
+      { type: 'TOKEN_RENEWAL_STARTED' },
+      { type: 'TOKEN_RENEWAL_FAILED' },
+      { type: 'ACCESS_TOKEN_EXPIRED' }
+    ]);
+
+    subscription.unsubscribe();
+  });
+
+  it('should not replay previous lifecycle events to late subscribers', () => {
+    sdkEvents$.next({
+      type: EventTypes.TokenExpired
+    });
+
+    const events: AuthLifecycleEvent[] = [];
+
+    const subscription = strategy.lifecycleEvents$
+      .subscribe(event => events.push(event));
+
+    expect(events).toEqual([]);
+
+    sdkEvents$.next({
+      type: EventTypes.SilentRenewStarted
+    });
+
+    expect(events).toEqual([
+      { type: 'TOKEN_RENEWAL_STARTED' }
+    ]);
+
+    subscription.unsubscribe();
+  });
+
+});
 
 
+
+  describe('Access token renewal', () => {
+    it('should block renewal before initialization', async () => {
+      await expect(strategy.refreshAccessToken()).resolves.toBeNull();
+      expect(oidcMock.forceRefreshSession).not.toHaveBeenCalled();
+    });
+
+    it('should return a refreshed access token for an authenticated session', async () => {
+      expect((await strategy.initialize()).status).toBe('AUTHENTICATED');
+      await expect(strategy.refreshAccessToken()).resolves.toBe('refreshed-access-token');
+      expect(oidcMock.forceRefreshSession).toHaveBeenCalledTimes(1);
+    });
+
+    it('should return null for an unauthenticated renewal result', async () => {
+      await strategy.initialize();
+      oidcMock.forceRefreshSession.mockReturnValueOnce(of({
+        ...loginResponse, isAuthenticated: false, accessToken: ''
+      }));
+      await expect(strategy.refreshAccessToken()).resolves.toBeNull();
+    });
+
+    it('should return null for an empty renewed token', async () => {
+      await strategy.initialize();
+      oidcMock.forceRefreshSession.mockReturnValueOnce(of({
+        ...loginResponse, accessToken: ''
+      }));
+      await expect(strategy.refreshAccessToken()).resolves.toBeNull();
+    });
+
+    it('should block renewal after logout', async () => {
+      await strategy.initialize();
+      await strategy.logout();
+      await expect(strategy.refreshAccessToken()).resolves.toBeNull();
+      expect(oidcMock.forceRefreshSession).not.toHaveBeenCalled();
+    });
+
+    it('should preserve a current renewal error', async () => {
+      await strategy.initialize();
+      const error = new Error('Renewal failed');
+      oidcMock.forceRefreshSession.mockReturnValueOnce(throwError(() => error));
+      await expect(strategy.refreshAccessToken()).rejects.toBe(error);
+    });
+
+    it('should time out a pending renewal', async () => {
+      await strategy.initialize();
+      jest.useFakeTimers();
+      try {
+        oidcMock.forceRefreshSession.mockReturnValueOnce(NEVER);
+        const renewal = strategy.refreshAccessToken();
+        const assertion = expect(renewal).rejects.toBeInstanceOf(TimeoutError);
+        await jest.advanceTimersByTimeAsync(AUTH_TIMEOUT.TOKEN_RENEWAL);
+        await assertion;
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('should discard a pending renewal after logout', async () => {
+      await strategy.initialize();
+      const response$ = new Subject<typeof loginResponse>();
+      oidcMock.forceRefreshSession.mockReturnValueOnce(response$);
+      const renewal = strategy.refreshAccessToken();
+      await strategy.logout();
+      response$.next(loginResponse);
+      response$.complete();
+      await expect(renewal).resolves.toBeNull();
+    });
+
+    it('should discard a pending renewal after reinitialization', async () => {
+      await strategy.initialize();
+      const response$ = new Subject<typeof loginResponse>();
+      oidcMock.forceRefreshSession.mockReturnValueOnce(response$);
+      const renewal = strategy.refreshAccessToken();
+      await strategy.initialize();
+      response$.next(loginResponse);
+      response$.complete();
+      await expect(renewal).resolves.toBeNull();
+    });
+
+    it('should release the pending renewal subscription on logout', async () => {
+      await strategy.initialize();
+      const teardown = jest.fn();
+      oidcMock.forceRefreshSession.mockReturnValueOnce(NEVER.pipe(finalize(teardown)));
+      const renewal = strategy.refreshAccessToken();
+      await strategy.logout();
+      expect(teardown).toHaveBeenCalledTimes(1);
+      await expect(renewal).resolves.toBeNull();
+    });
+  });
+  describe('OIDC transaction integration', () => {
+
+    // TEST 1
+    it('should register a secure state before authorization', async () => {
+      await strategy.login();
+
+      expect(oidcMock.setState).toHaveBeenCalledTimes(1);
+
+      expect(oidcMock.setState).toHaveBeenCalledWith(
+        expect.stringMatching(/^[a-f0-9]{64}$/u)
+      );
+
+      expect(oidcMock.authorize).toHaveBeenCalledTimes(1);
+
+      expect(
+        oidcMock.setState.mock.invocationCallOrder[0]
+      ).toBeLessThan(
+        oidcMock.authorize.mock.invocationCallOrder[0]
+      );
+    });
+
+    // TEST 2
+    it('should generate a fresh state for each login', async () => {
+      await strategy.login();
+      await strategy.login();
+
+      expect(oidcMock.setState).toHaveBeenCalledTimes(2);
+
+      const firstState =
+        oidcMock.setState.mock.calls[0][0];
+
+      const secondState =
+        oidcMock.setState.mock.calls[1][0];
+
+      expect(firstState).not.toBe(secondState);
+    });
+
+    // TEST 3
+    it('should prevent authorization when state registration returns false', async () => {
+      oidcMock.setState.mockReturnValue(of(false));
+
+      await expect(strategy.login()).rejects.toThrow(
+        'AUTH_TRANSACTION_REGISTRATION_FAILED'
+      );
+
+      expect(oidcMock.authorize).not.toHaveBeenCalled();
+    });
+
+    // TEST 4
+    it('should prevent authorization when state registration fails', async () => {
+      oidcMock.setState.mockReturnValue(
+        throwError(() => new Error('State registration failed'))
+      );
+
+      await expect(strategy.login()).rejects.toThrow(
+        'State registration failed'
+      );
+
+      expect(oidcMock.authorize).not.toHaveBeenCalled();
+    });
+
+    // TEST 5
+    it('should wait for state registration before authorization', async () => {
+      const registration$ = new Subject<boolean>();
+
+      oidcMock.setState.mockReturnValue(registration$);
+
+      const loginPromise = strategy.login();
+
+      expect(oidcMock.setState).toHaveBeenCalledTimes(1);
+      expect(oidcMock.authorize).not.toHaveBeenCalled();
+
+      registration$.next(true);
+      registration$.complete();
+
+      await loginPromise;
+
+      expect(oidcMock.authorize).toHaveBeenCalledTimes(1);
+    });
+
+    // TEST 6
+    it('should suppress duplicate login during state registration', async () => {
+      const registration$ = new Subject<boolean>();
+
+      oidcMock.setState.mockReturnValue(registration$);
+
+      const firstLogin = strategy.login();
+      const secondLogin = strategy.login();
+
+      expect(oidcMock.setState).toHaveBeenCalledTimes(1);
+
+      registration$.next(true);
+      registration$.complete();
+
+      await Promise.all([firstLogin, secondLogin]);
+
+      expect(oidcMock.authorize).toHaveBeenCalledTimes(1);
+    });
+
+    // TEST 7
+    it('should prevent authorization when logout occurs during state registration', async () => {
+      const registration$ = new Subject<boolean>();
+
+      oidcMock.setState.mockReturnValue(registration$);
+
+      const loginPromise = strategy.login();
+
+      expect(oidcMock.setState).toHaveBeenCalledTimes(1);
+
+      await strategy.logout();
+
+      registration$.next(true);
+      registration$.complete();
+
+      await loginPromise;
+
+      expect(oidcMock.authorize).not.toHaveBeenCalled();
+    });
+
+    // TEST 8
+    it('should allow a fresh login after obsolete state registration is cancelled', async () => {
+      const obsoleteRegistration$ = new Subject<boolean>();
+
+      oidcMock.setState
+        .mockReturnValueOnce(obsoleteRegistration$)
+        .mockReturnValueOnce(of(true));
+
+      const obsoleteLogin = strategy.login();
+
+      await strategy.logout();
+      await obsoleteLogin;
+
+      await strategy.login();
+
+      obsoleteRegistration$.next(true);
+      obsoleteRegistration$.complete();
+
+      expect(oidcMock.setState).toHaveBeenCalledTimes(2);
+      expect(oidcMock.authorize).toHaveBeenCalledTimes(1);
+    });
+
+  });
 }); // END: OidcAuthStrategy

@@ -1,17 +1,29 @@
-import { inject, Injectable } from '@angular/core';
+import { createAuthTransactionState } from '../utils/auth-transaction-state';
+import { parseAuthCallback } from '../utils/auth-callback.parser';
+import { DestroyRef, DOCUMENT, inject, Injectable } from '@angular/core';
 
 import {
   firstValueFrom,
   timeout,
   TimeoutError,
   ReplaySubject,
+  Subject,
   takeUntil,
   forkJoin,
   take,
-  defer
+  defer,
+  finalize,
+  map,
 } from 'rxjs';
+import type { Observable } from 'rxjs';
 
-import { OidcSecurityService } from 'angular-auth-oidc-client';
+import {
+  EventTypes,
+  OidcSecurityService,
+  PublicEventsService,
+  ValidationResult,
+} from 'angular-auth-oidc-client';
+import type { AuthStateResult } from 'angular-auth-oidc-client';
 
 import type { AuthStrategy } from '../contracts/auth-strategy';
 import type { AuthState } from '../contracts/auth-state';
@@ -22,12 +34,26 @@ import { isKeycloakClaims } from '../validators/keycloak-claims.validator';
 import { mapKeycloakUser } from '../mappers/keycloak-user.mapper';
 import { AUTH_TIMEOUT } from '../constants/auth-timeout.constants';
 import { AuthLogoutError } from '../errors/auth-logout.error';
+import { AuthLifecycleEvent } from '../contracts/auth-lifecycle-event';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ReturnUrlStorageService } from '../services/return-url-storage.service';
 
 @Injectable()
 export class OidcAuthStrategy implements AuthStrategy {
   readonly provider = 'OIDC' as const;
 
+  private readonly lifecycleEventSubject =
+  new Subject<AuthLifecycleEvent>();
+
+  readonly lifecycleEvents$ =
+  this.lifecycleEventSubject.asObservable();
+
   private readonly oidcService = inject(OidcSecurityService);
+
+  private readonly publicEventsService = inject(PublicEventsService);
+
+private readonly destroyRef = inject(DestroyRef);
+
   private readonly config = inject(AUTH_CONFIG);
 
   // Single-flight initialization
@@ -49,8 +75,22 @@ export class OidcAuthStrategy implements AuthStrategy {
 
   private loginInProgress = false;
 
-private tokenAccessAllowed = false;
+  private tokenAccessAllowed = false;
 
+  private readonly returnUrlStorage =
+  inject(ReturnUrlStorageService);
+
+  private readonly document = inject(DOCUMENT);
+
+  private validatedCallback: {
+    readonly transactionState: string;
+    readonly generation: number;
+  } | null = null;
+
+
+  constructor() {
+    this.subscribeToSdkEvents();
+  }
   // --------------------------------------------------
   // PUBLIC: Initialize authentication
   // --------------------------------------------------
@@ -142,7 +182,7 @@ private tokenAccessAllowed = false;
     }
 
     // CHANGE HERE
-    this.performInitialization(cancel$)
+    this.performInitialization(cancel$, generation)
       .then((state): AuthState => {
 
         // KEEP EXISTING
@@ -183,6 +223,7 @@ private tokenAccessAllowed = false;
 
   private async performInitialization(
     cancel$: ReplaySubject<void>,
+    generation: number,
   ): Promise<AuthState> {
     const config = this.config;
 
@@ -194,26 +235,102 @@ private tokenAccessAllowed = false;
     }
 
     try {
-      // Step 1: Check the existing authentication session
+      const url = this.document.location.href;
+      const callback = parseAuthCallback(url, config.redirectUrl);
+      const callbackFailure = {
+        status: 'ERROR',
+        errorCode: 'OIDC_AUTHENTICATION_FAILED',
+      } as const;
 
-      const response = await firstValueFrom(
-        this.oidcService.checkAuth().pipe(
-          timeout({
-            first: AUTH_TIMEOUT.INITIALIZATION,
-          }),
+      if (callback.kind === 'INVALID' || callback.kind === 'ERROR') {
+        return callbackFailure;
+      }
 
-          // ADD THIS
-          takeUntil(cancel$),
-        ),
+      const transactionState = callback.kind === 'AUTHORIZATION_CODE'
+        ? callback.transactionState
+        : null;
+
+      if (transactionState !== null) {
+        const registeredState = await this.awaitInitializationStep(
+          defer(() => this.oidcService.getState()),
+          cancel$,
+        );
+
+        if (generation !== this.sessionGeneration || registeredState !== transactionState) {
+          return callbackFailure;
+        }
+      }
+
+      const validatedConfigs = new Set<string>();
+      let sdkCompletedCallback = false;
+      const response = await this.awaitInitializationStep(
+        defer(() => {
+          if (transactionState === null) {
+            // The SDK would otherwise inspect the browser URL for callback parameters.
+            return this.oidcService.checkAuth(new URL('/', url).href);
+          }
+
+          let checkingCallback = false;
+          // PublicEventsService replays its most recent event at subscription time.
+          const validationSubscription = this.publicEventsService.registerForEvents()
+            .subscribe(event => {
+              if (!checkingCallback || sdkCompletedCallback || event.type !== EventTypes.NewAuthenticationResult) return;
+
+              const result: AuthStateResult | undefined = event.value;
+              if (result?.isRenewProcess !== false || !result.configId) return;
+
+              if (result.isAuthenticated === true && result.validationResult === ValidationResult.Ok) {
+                validatedConfigs.add(result.configId);
+              } else {
+                validatedConfigs.delete(result.configId);
+              }
+            });
+
+          validationSubscription.add(this.oidcService.stsCallback$.subscribe(() => {
+            if (checkingCallback) sdkCompletedCallback = true;
+          }));
+
+          checkingCallback = true;
+          return defer(() => this.oidcService.checkAuth(url)).pipe(
+            finalize(() => validationSubscription.unsubscribe()),
+          );
+        }),
+        cancel$,
       );
+
+      if (generation !== this.sessionGeneration) {
+        return { status: 'UNAUTHENTICATED' };
+      }
 
       // Step 2: Handle SDK authentication errors
 
       if (response.errorMessage) {
-        return {
-          status: 'ERROR',
-          errorCode: 'OIDC_AUTHENTICATION_FAILED',
-        };
+        return callbackFailure;
+      }
+
+      if (transactionState !== null) {
+        const { configId } = response;
+
+        if (!response.isAuthenticated || !sdkCompletedCallback || !configId || !validatedConfigs.has(configId)) {
+          return callbackFailure;
+        }
+
+        // The SDK records the callback state alongside the exchanged tokens for this configuration.
+        const matchesTransaction = await this.awaitInitializationStep(
+          defer(() => this.oidcService.getAuthenticationResult(configId)).pipe(
+            map((result: unknown) => typeof result === 'object' && result !== null &&
+              'state' in result && result.state === transactionState),
+          ),
+          cancel$,
+        );
+
+        if (generation !== this.sessionGeneration) {
+          return { status: 'UNAUTHENTICATED' };
+        }
+
+        if (!matchesTransaction) {
+          return callbackFailure;
+        }
       }
 
       // Step 3: Handle unauthenticated users
@@ -285,6 +402,14 @@ private tokenAccessAllowed = false;
 
       const user = mapKeycloakUser(claims, config.clientId);
 
+      if (generation !== this.sessionGeneration) {
+        return { status: 'UNAUTHENTICATED' };
+      }
+
+      if (transactionState !== null) {
+        this.validatedCallback = { transactionState, generation };
+      }
+
       // Step 10: Return authenticated state
 
       return {
@@ -313,63 +438,111 @@ private tokenAccessAllowed = false;
     }
   }
 
-  async login(): Promise<void> {
+  private awaitInitializationStep<T>(source$: Observable<T>, cancel$: ReplaySubject<void>): Promise<T> {
+    return firstValueFrom(source$.pipe(
+      timeout({ first: AUTH_TIMEOUT.INITIALIZATION }),
+      takeUntil(cancel$),
+    ));
+  }
 
-    // KEEP EXISTING — Error contracts
+  async login(): Promise<void> {
+    // KEEP EXISTING
     if (this.logoutPromise) {
       throw new Error('AUTH_LOGOUT_IN_PROGRESS');
     }
 
+    // KEEP EXISTING
     if (this.initializationPromise) {
       throw new Error('AUTH_INITIALIZATION_IN_PROGRESS');
     }
 
-    // ADD THIS — Suppress synchronous login reentry
+    // KEEP EXISTING
     if (this.loginInProgress) {
       return;
     }
 
-    // ADD THIS — Acquire operation ownership
     this.loginInProgress = true;
 
+    const generation = this.sessionGeneration + 1;
+
     try {
-
-      // KEEP EXISTING — Capture expected generation
-      const generation = this.sessionGeneration + 1;
-
-      // KEEP EXISTING — Clear previous login intent
       this.loginRequested = false;
 
-      // KEEP EXISTING — Invalidate session
       this.invalidateSessionGeneration();
 
-      // KEEP EXISTING — Checkpoint 1
-      if (
-        generation !== this.sessionGeneration ||
-        this.logoutPromise
-      ) {
+      // CHECKPOINT 1
+      if (!this.isLoginOperationCurrent(generation)) {
         return;
       }
 
-      // KEEP EXISTING — Initiate authorization
+      // ADD THIS
+      const transactionState =
+        createAuthTransactionState();
+
+      const cancel$ = this.tokenOperationCancel$;
+
+      // ADD THIS
+      const registered = await firstValueFrom(
+        defer(() =>
+          this.oidcService.setState(transactionState),
+        ).pipe(
+          take(1),
+          timeout({
+            first: AUTH_TIMEOUT.INITIALIZATION,
+          }),
+          takeUntil(cancel$),
+        ),
+      );
+
+      // CHECKPOINT 2
+      if (!this.isLoginOperationCurrent(generation)) {
+        return;
+      }
+
+      if (registered !== true) {
+        throw new Error(
+          'AUTH_TRANSACTION_REGISTRATION_FAILED',
+        );
+      }
+
+      // ADD THIS
+      const destinationBound =
+        this.returnUrlStorage.bindTransaction(
+          transactionState,
+        );
+
+      if (!destinationBound) {
+        this.returnUrlStorage.clear();
+      }
+
+      // CHECKPOINT 3
+      if (!this.isLoginOperationCurrent(generation)) {
+        return;
+      }
+
+      // KEEP EXISTING
       this.oidcService.authorize();
 
-      // KEEP EXISTING — Checkpoint 2
-      if (
-        generation !== this.sessionGeneration ||
-        this.logoutPromise
-      ) {
+      // CHECKPOINT 4
+      if (!this.isLoginOperationCurrent(generation)) {
         return;
       }
 
-      // KEEP EXISTING — Commit login intent
       this.loginRequested = true;
 
+    } catch (error: unknown) {
+
+      // Ignore cancellation of an obsolete operation.
+      if (!this.isLoginOperationCurrent(generation)) {
+        return;
+      }
+
+      this.returnUrlStorage.clear();
+
+      throw error;
+
     } finally {
-
-      // ADD THIS — Always release operation ownership
       this.loginInProgress = false;
-
     }
   }
 
@@ -398,6 +571,8 @@ logout(): Promise<void> {
 
   // KEEP EXISTING
   this.initializationCancel$?.next();
+
+  this.returnUrlStorage.clear();
 
   return this.logoutPromise;
 }
@@ -453,21 +628,42 @@ logout(): Promise<void> {
     }
   }
 
+  hasValidatedCallback(
+    transactionState: string,
+  ): boolean {
+
+    const evidence = this.validatedCallback;
+
+    return (
+      evidence !== null &&
+      evidence.transactionState === transactionState &&
+      this.initializationPromise === null &&
+      this.isTokenAccessAllowed(evidence.generation)
+    );
+  }
+
   // --------------------------------------------------
   // PUBLIC: Retrieve access token
   // --------------------------------------------------
 
   private invalidateSessionGeneration(): void {
+
+    // ADD THIS
+    this.validatedCallback = null;
+
+    // KEEP EXISTING
     this.tokenAccessAllowed = false;
     this.sessionGeneration++;
 
-    const previousCancel$ = this.tokenOperationCancel$;
-    this.tokenOperationCancel$ = new ReplaySubject<void>(1);
+    const previousCancel$ =
+      this.tokenOperationCancel$;
+
+    this.tokenOperationCancel$ =
+      new ReplaySubject<void>(1);
 
     previousCancel$.next();
     previousCancel$.complete();
   }
-
   private isTokenAccessAllowed(generation: number): boolean {
     return !this.logoutPromise &&
       !this.locallySignedOut &&
@@ -503,5 +699,140 @@ logout(): Promise<void> {
 
       throw error;
     }
+  }
+
+  async refreshAccessToken(): Promise<string | null> {
+
+    const generation = this.sessionGeneration;
+
+    if (!this.isTokenAccessAllowed(generation)) {
+      return null;
+    }
+
+    const cancel$ = this.tokenOperationCancel$;
+
+    try {
+
+      const response = await firstValueFrom(
+        defer(() => this.oidcService.forceRefreshSession())
+          .pipe(
+            take(1),
+            timeout({
+              first: AUTH_TIMEOUT.TOKEN_RENEWAL
+            }),
+            takeUntil(cancel$)
+          )
+      );
+
+      if (!this.isTokenAccessAllowed(generation)) {
+        return null;
+      }
+
+      if (
+        !response?.isAuthenticated ||
+        response.errorMessage ||
+        !response.accessToken
+      ) {
+        return null;
+      }
+
+      return response.accessToken;
+
+    } catch (error) {
+
+      if (!this.isTokenAccessAllowed(generation)) {
+        return null;
+      }
+
+      throw error;
+    }
+  }
+
+  private subscribeToSdkEvents(): void {
+    this.publicEventsService
+      .registerForEvents()
+      .pipe(
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: event => {
+          this.handleSdkEvent(
+            event.type,
+            event.value
+          );
+        }
+      });
+  }
+  private handleSdkEvent(
+    eventType: EventTypes,
+    eventValue?: unknown
+  ): void {
+
+    switch (eventType) {
+
+      case EventTypes.SilentRenewStarted:
+        this.lifecycleEventSubject.next({
+          type: 'TOKEN_RENEWAL_STARTED'
+        });
+        break;
+
+      case EventTypes.SilentRenewFailed:
+        this.lifecycleEventSubject.next({
+          type: 'TOKEN_RENEWAL_FAILED'
+        });
+        break;
+
+      case EventTypes.TokenExpired:
+        this.lifecycleEventSubject.next({
+          type: 'ACCESS_TOKEN_EXPIRED'
+        });
+        break;
+
+      case EventTypes.NewAuthenticationResult:
+        this.handleAuthenticationResult(eventValue);
+        break;
+
+      default:
+        break;
+    }
+  }
+  private handleAuthenticationResult(
+    result: unknown
+  ): void {
+
+    if (
+      typeof result !== 'object' ||
+      result === null
+    ) {
+      return;
+    }
+
+    if (
+      !('isRenewProcess' in result) ||
+      result.isRenewProcess !== true
+    ) {
+      return;
+    }
+
+    if (
+      !('configId' in result) ||
+      typeof result.configId !== 'string'
+    ) {
+      return;
+    }
+
+    // Renewal notification identified.
+    // Successful renewal and session ownership
+    // must be validated before publishing TOKEN_RENEWED.
+  }
+
+  private isLoginOperationCurrent(
+    generation: number,
+  ): boolean {
+    return (
+      this.loginInProgress &&
+      generation === this.sessionGeneration &&
+      this.logoutPromise === null
+    );
   }
 }

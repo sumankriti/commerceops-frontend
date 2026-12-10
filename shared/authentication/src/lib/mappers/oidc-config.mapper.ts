@@ -1,29 +1,58 @@
-// ADD THIS
+import {
+  LogLevel,
+  type OpenIdConfiguration
+} from 'angular-auth-oidc-client';
 
 import type {
-    OpenIdConfiguration
-  } from 'angular-auth-oidc-client';
+  OidcAuthConfig
+} from '../contracts/auth-config';
 
-  import type {
-    OidcAuthConfig
-  } from '../contracts/auth-config';
+export function mapOidcConfig(
+  config: OidcAuthConfig
+): OpenIdConfiguration {
 
-  export function mapOidcConfig(
-    config: OidcAuthConfig
-  ): OpenIdConfiguration {
+  const authority = config.authority.replace(/\/+$/, '');
 
-    return {
-      authority: config.authority,
-      clientId: config.clientId,
-      redirectUrl: config.redirectUrl,
-      postLogoutRedirectUri: config.postLogoutRedirectUri,
+  const oidcEndpoint =
+    `${authority}/protocol/openid-connect`;
 
-      scope: config.scopes.join(' '),
+  return {
+    // KEEP EXISTING
+    authority: config.authority,
+    clientId: config.clientId,
+    redirectUrl: config.redirectUrl,
+    postLogoutRedirectUri: config.postLogoutRedirectUri,
 
-      responseType: 'code',
+    scope: config.scopes.join(' '),
 
-      silentRenew: false,
-      useRefreshToken: false
-    };
+    responseType: 'code',
+    checkRedirectUrlWhenCheckingIfIsCallback: true,
+    // SDK logs can include callback URLs, transport errors, and token responses.
+    logLevel: LogLevel.None,
 
-  }
+    silentRenew: true,
+    useRefreshToken: true,
+    triggerAuthorizationResultEvent: true,
+    renewTimeBeforeTokenExpiresInSeconds: 30,
+
+    // ADD THIS: Trusted Keycloak endpoints
+    authWellknownEndpoints: {
+      authorizationEndpoint: `${oidcEndpoint}/auth`,
+
+      tokenEndpoint: `${oidcEndpoint}/token`,
+
+      jwksUri: `${oidcEndpoint}/certs`,
+
+      userInfoEndpoint: `${oidcEndpoint}/userinfo`,
+
+      endSessionEndpoint: `${oidcEndpoint}/logout`,
+
+      revocationEndpoint: `${oidcEndpoint}/revoke`,
+    },
+
+    // ADD THIS: Explicit issuer validation
+    issValidationOff: false,
+
+    strictIssuerValidationOnWellKnownRetrievalOff: false,
+  };
+}

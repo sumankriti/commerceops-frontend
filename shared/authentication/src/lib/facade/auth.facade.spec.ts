@@ -1,6 +1,6 @@
 
 import { TestBed } from '@angular/core/testing';
-
+import { EMPTY } from 'rxjs';
 import { AuthFacade } from './auth.facade';
 import { AuthStore } from '../store/auth.store';
 import { AUTH_STRATEGY } from '../providers/auth.tokens';
@@ -33,14 +33,18 @@ describe('AuthFacade', () => {
   beforeEach(() => {
     strategy = {
       provider: 'OIDC',
+      lifecycleEvents$: EMPTY,
       initialize: jest.fn().mockResolvedValue({
         status: 'UNAUTHENTICATED',
       }),
       login: jest.fn().mockResolvedValue(undefined),
+      hasValidatedCallback: jest.fn().mockReturnValue(false),
       logout: jest.fn().mockResolvedValue(undefined),
       getAccessToken: jest.fn().mockResolvedValue(
         'mock-access-token',
       ),
+      refreshAccessToken: jest.fn()
+    .mockResolvedValue('mock-refreshed-access-token'),
     };
 
     TestBed.configureTestingModule({
@@ -92,10 +96,6 @@ describe('AuthFacade', () => {
     expect(facade.permissions).toBe(store.permissions);
   });
 
-  // ==========================================
-  // Initialization
-  // ==========================================
-
   it('5. should initialize an unauthenticated session', async () => {
     const result = await facade.initialize();
 
@@ -108,6 +108,36 @@ describe('AuthFacade', () => {
     expect(facade.status()).toBe('UNAUTHENTICATED');
     expect(facade.isLoading()).toBe(false);
     expect(facade.currentUser()).toBeNull();
+  });
+
+  it('rejects obsolete callback evidence even after authentication is restored', async () => {
+    const state = 'a'.repeat(64);
+    strategy.initialize.mockResolvedValue(authenticatedState);
+    strategy.hasValidatedCallback?.mockReturnValue(true);
+
+    await facade.initialize();
+    const generation = facade.sessionGeneration;
+    expect(facade.hasValidatedCallback(state, generation)).toBe(true);
+
+    await facade.initialize();
+    expect(facade.isAuthenticated()).toBe(true);
+    expect(facade.hasValidatedCallback(state, generation)).toBe(false);
+    expect(strategy.hasValidatedCallback).toHaveBeenCalledTimes(1);
+  });
+
+  it('invalidates accepted callback evidence when the facade expires the session', async () => {
+    const state = 'a'.repeat(64);
+    strategy.initialize.mockResolvedValue(authenticatedState);
+    strategy.hasValidatedCallback?.mockReturnValue(true);
+
+    await facade.initialize();
+    const generation = facade.sessionGeneration;
+    expect(facade.hasValidatedCallback(state, generation)).toBe(true);
+
+    expect(facade.expireSession(generation)).toBe(true);
+    expect(facade.hasValidatedCallback(state, generation)).toBe(false);
+    expect(facade.hasValidatedCallback(state, facade.sessionGeneration)).toBe(false);
+    expect(strategy.hasValidatedCallback).toHaveBeenCalledTimes(1);
   });
 
   it('6. should initialize an authenticated session', async () => {
@@ -1080,5 +1110,550 @@ describe('AuthFacade', () => {
     ]);
   });
 
+  describe('Access token renewal', () => {
 
+    const refreshedToken = 'mock-refreshed-access-token';
+
+    async function authenticate(): Promise<void> {
+
+      strategy.initialize.mockResolvedValue(
+        authenticatedState
+      );
+
+      await facade.initialize();
+
+      expect(facade.isAuthenticated()).toBe(true);
+
+    }
+
+
+    // TEST 1
+    it('should block token renewal before initialization',
+      async () => {
+
+        await expect(
+          facade.refreshAccessToken()
+        ).resolves.toBeNull();
+
+        expect(
+          strategy.refreshAccessToken
+        ).not.toHaveBeenCalled();
+
+    });
+
+    // TEST 2
+    it('should delegate token renewal to the strategy',
+      async () => {
+
+        await authenticate();
+
+        await expect(
+          facade.refreshAccessToken()
+        ).resolves.toBe(refreshedToken);
+
+        expect(
+          strategy.refreshAccessToken
+        ).toHaveBeenCalledTimes(1);
+
+    });
+
+    // TEST 3
+    it('should block renewal for unauthenticated sessions',
+      async () => {
+
+        strategy.initialize.mockResolvedValue({
+          status: 'UNAUTHENTICATED'
+        });
+
+        await facade.initialize();
+
+        await expect(
+          facade.refreshAccessToken()
+        ).resolves.toBeNull();
+
+        expect(
+          strategy.refreshAccessToken
+        ).not.toHaveBeenCalled();
+
+    });
+
+    // TEST 4
+    it('should return null when strategy cannot renew token',
+      async () => {
+
+        await authenticate();
+
+        strategy.refreshAccessToken.mockResolvedValueOnce(
+          null
+        );
+
+        await expect(
+          facade.refreshAccessToken()
+        ).resolves.toBeNull();
+
+    });
+
+    // TEST 5
+    it('should preserve current session renewal errors',
+      async () => {
+
+        await authenticate();
+
+        const error = new Error('Token renewal failed');
+
+        strategy.refreshAccessToken.mockRejectedValueOnce(
+          error
+        );
+
+        await expect(
+          facade.refreshAccessToken()
+        ).rejects.toBe(error);
+
+    });
+
+    // TEST 6
+    it('should block renewal during initialization',
+      async () => {
+
+        let resolveInitialization!:
+          (state: AuthState) => void;
+
+          strategy.initialize.mockReturnValueOnce(
+          new Promise<AuthState>(resolve => {
+            resolveInitialization = resolve;
+          })
+        );
+
+        const initialization = facade.initialize();
+
+        try {
+
+          await expect(
+            facade.refreshAccessToken()
+          ).resolves.toBeNull();
+
+          expect(
+            strategy.refreshAccessToken
+          ).not.toHaveBeenCalled();
+
+        } finally {
+
+          resolveInitialization({
+            status: 'AUTHENTICATED',
+            user: mockUser
+          });
+
+          await initialization;
+
+        }
+
+    });
+
+    // TEST 7
+    it('should block renewal during login',
+      async () => {
+
+        await authenticate();
+
+        let resolveLogin!: () => void;
+
+        strategy.login.mockReturnValueOnce(
+          new Promise<void>(resolve => {
+            resolveLogin = resolve;
+          })
+        );
+
+        const login = facade.login();
+
+        try {
+
+          await expect(
+            facade.refreshAccessToken()
+          ).resolves.toBeNull();
+
+          expect(
+            strategy.refreshAccessToken
+          ).not.toHaveBeenCalled();
+
+        } finally {
+
+          resolveLogin();
+
+          await login;
+
+        }
+
+    });
+
+    // TEST 8
+    it('should block renewal during logout',
+      async () => {
+
+        await authenticate();
+
+        let resolveLogout!: () => void;
+
+        strategy.logout.mockReturnValueOnce(
+          new Promise<void>(resolve => {
+            resolveLogout = resolve;
+          })
+        );
+
+        const logout = facade.logout();
+
+        try {
+
+          await expect(
+            facade.refreshAccessToken()
+          ).resolves.toBeNull();
+
+          expect(
+            strategy.refreshAccessToken
+          ).not.toHaveBeenCalled();
+
+        } finally {
+
+          resolveLogout();
+
+          await logout;
+
+        }
+
+    });
+
+    // TEST 9
+    it('should discard a pending renewal result after logout',
+      async () => {
+
+        await authenticate();
+
+        let resolveRefresh!:
+          (token: string | null) => void;
+
+          strategy.refreshAccessToken.mockReturnValueOnce(
+          new Promise<string | null>(resolve => {
+            resolveRefresh = resolve;
+          })
+        );
+
+        const renewal = facade.refreshAccessToken();
+
+        await facade.logout();
+
+        resolveRefresh('stale-access-token');
+
+        await expect(renewal).resolves.toBeNull();
+
+        expect(facade.isAuthenticated()).toBe(false);
+
+    });
+
+    // TEST 10
+    it('should discard a pending renewal error after logout',
+      async () => {
+
+        await authenticate();
+
+        let rejectRefresh!:
+          (reason: unknown) => void;
+
+          strategy.refreshAccessToken.mockReturnValueOnce(
+          new Promise<string | null>((_, reject) => {
+            rejectRefresh = reject;
+          })
+        );
+
+        const renewal = facade.refreshAccessToken();
+
+        await facade.logout();
+
+        rejectRefresh(
+          new Error('Obsolete renewal failed')
+        );
+
+        await expect(renewal).resolves.toBeNull();
+
+    });
+
+    // TEST 11
+    it('should discard renewal from an obsolete session generation',
+      async () => {
+
+        await authenticate();
+
+        let resolveRefresh!:
+          (token: string | null) => void;
+
+          strategy.refreshAccessToken.mockReturnValueOnce(
+          new Promise<string | null>(resolve => {
+            resolveRefresh = resolve;
+          })
+        );
+
+        const renewal = facade.refreshAccessToken();
+
+        await authenticate();
+
+        resolveRefresh('obsolete-access-token');
+
+        await expect(renewal).resolves.toBeNull();
+
+        expect(facade.isAuthenticated()).toBe(true);
+
+    });
+
+    // TEST 12
+    it('should allow renewal for a newly authenticated session',
+      async () => {
+
+        await authenticate();
+
+        let resolveRefresh!:
+          (token: string | null) => void;
+
+          strategy.refreshAccessToken.mockReturnValueOnce(
+          new Promise<string | null>(resolve => {
+            resolveRefresh = resolve;
+          })
+        );
+
+        const oldRenewal = facade.refreshAccessToken();
+
+        await authenticate();
+
+        resolveRefresh('obsolete-access-token');
+
+        await expect(oldRenewal).resolves.toBeNull();
+
+        await expect(
+          facade.refreshAccessToken()
+        ).resolves.toBe(refreshedToken);
+
+        expect(
+          strategy.refreshAccessToken
+        ).toHaveBeenCalledTimes(2);
+
+    });
+
+  });
+  describe('Session expiration', () => {
+
+    async function authenticate(): Promise<void> {
+      strategy.initialize.mockResolvedValue(
+        authenticatedState,
+      );
+
+      await facade.initialize();
+    }
+
+    it('should expire the current authenticated session',
+      async () => {
+
+        await authenticate();
+
+        expect(
+          facade.expireSession(facade.sessionGeneration),
+        ).toBe(true);
+
+        expect(facade.status()).toBe('SESSION_EXPIRED');
+        expect(facade.isSessionExpired()).toBe(true);
+        expect(facade.isAuthenticated()).toBe(false);
+      });
+
+    it('should increment session generation',
+      async () => {
+
+        await authenticate();
+
+        const generation = facade.sessionGeneration;
+
+        facade.expireSession(generation);
+
+        expect(facade.sessionGeneration)
+          .toBe(generation + 1);
+      });
+
+    it('should reject stale session expiration',
+      async () => {
+
+        await authenticate();
+
+        const generation = facade.sessionGeneration;
+
+        await authenticate();
+
+        expect(facade.expireSession(generation))
+          .toBe(false);
+
+        expect(facade.isAuthenticated()).toBe(true);
+      });
+
+    it('should reject expiration when unauthenticated',
+      async () => {
+
+        await facade.initialize();
+
+        expect(
+          facade.expireSession(facade.sessionGeneration),
+        ).toBe(false);
+      });
+
+    it('should reject duplicate expiration',
+      async () => {
+
+        await authenticate();
+
+        const generation = facade.sessionGeneration;
+
+        expect(facade.expireSession(generation))
+          .toBe(true);
+
+        expect(facade.expireSession(generation))
+          .toBe(false);
+
+        expect(facade.sessionGeneration)
+          .toBe(generation + 1);
+      });
+
+    it('should reject expiration during logout',
+      async () => {
+
+        await authenticate();
+
+        const logout = facade.logout();
+
+        expect(
+          facade.expireSession(facade.sessionGeneration),
+        ).toBe(false);
+
+        await logout;
+      });
+
+    it('should reject expiration during initialization',
+      async () => {
+
+        await authenticate();
+
+        const initialization = facade.initialize();
+
+        expect(
+          facade.expireSession(facade.sessionGeneration),
+        ).toBe(false);
+
+        await initialization;
+      });
+
+    it('should reject expiration during login',
+      async () => {
+
+        await authenticate();
+
+        const login = facade.login();
+
+        expect(
+          facade.expireSession(facade.sessionGeneration),
+        ).toBe(false);
+
+        await login;
+      });
+
+    it('should block token retrieval after expiration',
+      async () => {
+
+        await authenticate();
+
+        facade.expireSession(facade.sessionGeneration);
+
+        await expect(facade.getAccessToken())
+          .resolves.toBeNull();
+
+        expect(strategy.getAccessToken)
+          .not.toHaveBeenCalled();
+      });
+
+    it('should block token renewal after expiration',
+      async () => {
+
+        await authenticate();
+
+        facade.expireSession(facade.sessionGeneration);
+
+        await expect(facade.refreshAccessToken())
+          .resolves.toBeNull();
+
+        expect(strategy.refreshAccessToken)
+          .not.toHaveBeenCalled();
+      });
+
+    it('should discard pending access token results',
+      async () => {
+
+        await authenticate();
+
+        let resolveToken!: (token: string) => void;
+
+        strategy.getAccessToken.mockReturnValueOnce(
+          new Promise<string>(resolve => {
+            resolveToken = resolve;
+          }),
+        );
+
+        const pendingToken = facade.getAccessToken();
+
+        facade.expireSession(facade.sessionGeneration);
+
+        resolveToken('obsolete-token');
+
+        await expect(pendingToken).resolves.toBeNull();
+      });
+
+    it('should discard pending renewal results',
+      async () => {
+
+        await authenticate();
+
+        let resolveToken!: (token: string) => void;
+
+        strategy.refreshAccessToken.mockReturnValueOnce(
+          new Promise<string>(resolve => {
+            resolveToken = resolve;
+          }),
+        );
+
+        const pendingRenewal =
+          facade.refreshAccessToken();
+
+        facade.expireSession(facade.sessionGeneration);
+
+        resolveToken('obsolete-renewed-token');
+
+        await expect(pendingRenewal).resolves.toBeNull();
+      });
+
+    it('should clear user roles and permissions',
+      async () => {
+
+        await authenticate();
+
+        facade.expireSession(facade.sessionGeneration);
+
+        expect(facade.currentUser()).toBeNull();
+        expect(facade.roles()).toEqual([]);
+        expect(facade.permissions()).toEqual([]);
+      });
+
+    it('should allow login after session expiration',
+      async () => {
+
+        await authenticate();
+
+        facade.expireSession(facade.sessionGeneration);
+
+        await facade.login();
+
+        expect(strategy.login).toHaveBeenCalledTimes(1);
+
+        expect(facade.status()).toBe('AUTHENTICATING');
+      });
+  });
 });

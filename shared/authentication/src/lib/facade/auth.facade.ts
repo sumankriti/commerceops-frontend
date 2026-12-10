@@ -13,7 +13,7 @@ export class AuthFacade {
   // this two are orchestration data
   private operationGeneration = 0;
   //These fields are internal orchestration metadata.
-  private initializationPromise: Promise<AuthState> | null = null;
+  private initializationPromise: Promise<AuthState> | null = null
 
   private loginPromise: Promise<void> | null = null;
 
@@ -183,8 +183,68 @@ async getAccessToken(): Promise<string | null> {
       throw error;
     }
   }
+  get sessionGeneration(): number {
+    return this.operationGeneration;
+  }
 
+  hasValidatedCallback(transactionState: string, expectedGeneration: number): boolean {
+    return this.isTokenAccessAllowed(expectedGeneration) &&
+      this.strategy.hasValidatedCallback?.(transactionState) === true &&
+      this.isTokenAccessAllowed(expectedGeneration);
+  }
 
+  expireSession(expectedGeneration: number): boolean {
+
+    // Reject stale or inactive authentication operations.
+    if (!this.isTokenAccessAllowed(expectedGeneration)) {
+      return false;
+    }
+
+    // Commit the session expiration state.
+    if (!this.store.setSessionExpired()) {
+      return false;
+    }
+
+    // Invalidate outstanding facade operations.
+    this.operationGeneration++;
+
+    return true;
+  }
+
+  async refreshAccessToken(): Promise<string | null> {
+
+    const generation = this.operationGeneration;
+
+    // Validate current authentication context
+    if (!this.isTokenAccessAllowed(generation)) {
+      return null;
+    }
+
+    try {
+
+      const token =
+        await this.strategy.refreshAccessToken();
+
+      // Validate again after asynchronous renewal
+      if (!this.isTokenAccessAllowed(generation)) {
+        return null;
+      }
+
+      return token;
+
+    } catch (error) {
+
+      // Ignore errors belonging to obsolete sessions
+      if (!this.isTokenAccessAllowed(generation)) {
+        return null;
+      }
+
+      // Preserve errors belonging to the current session
+      throw error;
+
+    }
+
+  }
 private isTokenAccessAllowed(
     generation: number,
   ): boolean {
